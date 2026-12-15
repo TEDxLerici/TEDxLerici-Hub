@@ -78,3 +78,10 @@ Senza queste variabili l'evento viene salvato normalmente e l'app avvisa che l'e
 
 ### Mobile: look "Music"
 Su mobile l'app usa grigio di sistema (chiaro/nero), rosso come accento, titoli grandi, tab bar flottante con etichette e card "prossimo evento" a gradiente rosso. Solo CSS: nessuna migrazione.
+
+
+### Timeline editabile, team e task interne (migrazione 010)
+- Trascina il bordo sinistro/destro di una barra della timeline per cambiare inizio/fine (solo se puoi modificare la task).
+- Tolto l'ID numerico (#001) da tutta l'interfaccia.
+- Nella dashboard di ogni team c'è la timeline con le sole attività del team.
+- Le task create dalla pagina del team nascono **interne**: le vedono team, team lead e superadmin. Spuntando «Mostra nella timeline principale» diventano pubbliche. Serve `db/migrations/010_task_interne_team.sql`.
