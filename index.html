@@ -371,6 +371,25 @@ table.rep tr.rdone td{background:rgba(34,163,95,.09)}table.rep tr.rdone td:first
 .deps{position:absolute;left:0;top:0;z-index:1;pointer-events:none;overflow:visible}.deps path{pointer-events:stroke}
 .tls{width:auto;height:32px;padding:0 8px;font-size:12px}
 @media(max-width:700px){.gbar.ed .rh{width:18px}}
+
+/* speaker */
+.chk{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;margin-top:4px}.chk input{width:auto}
+.spk{display:grid;grid-template-columns:270px minmax(0,1fr);gap:20px;align-items:start}.spk>*{min-width:0}
+.spkl{display:flex;flex-direction:column;gap:8px}.spkt{display:flex;flex-direction:column;gap:8px}.spkli{display:flex;flex-direction:column;gap:6px}
+.spki{display:flex;flex-direction:column;gap:8px;text-align:left;padding:10px 12px;border-radius:12px;background:transparent;border:1px solid transparent;width:100%}
+.spki:hover{background:var(--soft)}.spki.on{background:var(--card);box-shadow:0 0 0 2px var(--red)}
+.spki .nm{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px}.spki .tn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.spki small{color:var(--muted);font-weight:600}
+.spav{width:30px;height:30px;flex:none;border-radius:50%;background:var(--red-soft);color:var(--red);display:grid;place-items:center;font-size:11px;font-weight:700}.spav.big{width:56px;height:56px;font-size:18px}
+.spbar{display:block;height:5px;border-radius:3px;background:var(--line)}.spbar.big{height:8px;border-radius:4px}.spbar i{display:block;height:100%;border-radius:inherit;background:var(--red)}.spbar.ok i{background:#1f7a5c}
+.spkc{margin-bottom:16px}.spkh{display:flex;align-items:center;gap:16px}
+.spst{font-size:12px;font-weight:700;color:var(--info-c);background:var(--info-bg,rgba(29,95,176,.12));border-radius:8px;padding:3px 9px}
+.spph{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px;align-items:start}
+.spphh{display:flex;align-items:center;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--line);font-size:14px}.spphh b{flex:1}.spphh span{font-size:12px;font-weight:700}
+.spkr{padding:6px 0 8px;border-bottom:1px solid var(--line)}.spkr .sp1{display:flex;align-items:center;gap:8px}.spkr .spm{display:flex;gap:8px;margin:2px 0 0 26px}.spkr input[type=checkbox]{width:18px;height:18px;flex:none;margin:0}
+.spkr .spt{flex:1;min-width:0;border:0;background:transparent;padding:6px 4px;font-size:14px}.spkr.dn .spt{text-decoration:line-through;color:var(--muted)}
+.spkr .spd{flex:1 1 0;min-width:0;padding:5px 6px;font-size:12px}.spkr .spw{flex:1 1 0;min-width:0;padding:5px 6px;font-size:12px}
+.spka{display:flex;gap:8px;margin-top:10px}.spka input{flex:1;min-width:0}
+@media(max-width:900px){.spk{grid-template-columns:minmax(0,1fr)}.spkli{flex-direction:row;overflow-x:auto;padding-bottom:4px}.spki{min-width:170px;width:auto;flex:none}.spph{grid-template-columns:minmax(0,1fr)}.spkh{align-items:flex-start}}
 </style>
 </head>
 <body>
@@ -451,10 +470,10 @@ sheet_rows:[
 };
 const CLOUD=!!(CFG.url&&CFG.key&&window.supabase);
 const sb=CLOUD?supabase.createClient(CFG.url,CFG.key):null;
-let S, last=null, loading=CLOUD, bootErr='', HAS_ASG=true, HAS_NUM=true, HAS_MIN=true, HAS_SUG=true, HAS_PROF=true, HAS_SHEETS=true, HAS_ACC=true, HAS_COLS=true, HAS_EVX=true, HAS_EVY=true, HAS_TBY=true, HAS_REP=true, HAS_PN=true, HAS_INT=true, pnCat='commento', pnDraft='', HAS_DEF=true, HAS_SET=true;
-if(CLOUD)S={users:[],tasks:[],events:[],files:[],notes:[],pnotes:[],meetings:[],folders:[],suggestions:[],sheet_rows:[],sheet_cols:[],reports:[],sheet_defs:[],settings:{}};
+let S, last=null, loading=CLOUD, bootErr='', HAS_ASG=true, HAS_NUM=true, HAS_MIN=true, HAS_SUG=true, HAS_PROF=true, HAS_SHEETS=true, HAS_ACC=true, HAS_COLS=true, HAS_EVX=true, HAS_EVY=true, HAS_TBY=true, HAS_REP=true, HAS_PN=true, HAS_INT=true, HAS_SPK=true, pnCat='commento', pnDraft='', HAS_DEF=true, HAS_SET=true;
+if(CLOUD)S={users:[],tasks:[],events:[],files:[],notes:[],pnotes:[],speakers:[],meetings:[],folders:[],suggestions:[],sheet_rows:[],sheet_cols:[],reports:[],sheet_defs:[],settings:{}};
 else{try{S=JSON.parse(localStorage.getItem('tedxl2'))}catch(e){} if(!S||!S.meetings)S=JSON.parse(JSON.stringify(seed));}
-if(!S.pnotes)S.pnotes=[];
+if(!S.pnotes)S.pnotes=[];if(!S.speakers)S.speakers=[];
 if(!S.suggestions)S.suggestions=[];
 if(!S.sheet_cols)S.sheet_cols=[];if(!S.reports)S.reports=[];if(!S.sheet_defs)S.sheet_defs=[];if(!S.settings)S.settings={};
 if(!S.sheet_rows)S.sheet_rows=CLOUD?[]:JSON.parse(JSON.stringify(seed.sheet_rows));
@@ -473,14 +492,14 @@ const save=()=>{if(CLOUD){sync();return}try{localStorage.setItem('tedxl2',JSON.s
 const TABLES=['tasks','events','files','notes','meetings'];
 async function load(){
  const names=['profiles',...TABLES,'folders'];
- const res=await Promise.all([...names.map(n=>sb.from(n).select('*')),sb.from('suggestions').select('*'),sb.from('sheet_rows').select('*'),sb.from('sheet_cols').select('*'),sb.from('events').select('mode').limit(1),sb.from('events').select('by,h2,teams,people,emails').limit(1),sb.from('tasks').select('by').limit(1),sb.from('reports').select('*'),sb.from('sheet_defs').select('*'),sb.from('hub_settings').select('*'),sb.from('pnotes').select('*')]);
- const rpn=res.pop(),rst=res.pop(),rdf=res.pop(),rrp=res.pop(),rtb=res.pop(),rey=res.pop(),rpr=res.pop(),rco=res.pop(),rsh=res.pop(),rs=res.pop();
+ const res=await Promise.all([...names.map(n=>sb.from(n).select('*')),sb.from('suggestions').select('*'),sb.from('sheet_rows').select('*'),sb.from('sheet_cols').select('*'),sb.from('events').select('mode').limit(1),sb.from('events').select('by,h2,teams,people,emails').limit(1),sb.from('tasks').select('by').limit(1),sb.from('reports').select('*'),sb.from('sheet_defs').select('*'),sb.from('hub_settings').select('*'),sb.from('pnotes').select('*'),sb.from('speakers').select('*')]);
+ const rsp=res.pop(),rpn=res.pop(),rst=res.pop(),rdf=res.pop(),rrp=res.pop(),rtb=res.pop(),rey=res.pop(),rpr=res.pop(),rco=res.pop(),rsh=res.pop(),rs=res.pop();
  const err=res.find(r=>r.error);if(err)throw err.error;
  const [p,...rest]=res;S.users=p.data;
  TABLES.forEach((t,i)=>S[t]=rest[i].data);
  S.folders=rest[TABLES.length].data.map(x=>x.name).sort();
  HAS_SUG=!rs.error;S.suggestions=HAS_SUG?rs.data:[];
- HAS_COLS=!rco.error;S.sheet_cols=HAS_COLS?rco.data:[];S.sheet_cols.forEach(c=>c.o=c.o||[]);HAS_EVX=!rpr.error;HAS_EVY=!rey.error;HAS_TBY=!rtb.error;HAS_REP=!rrp.error;S.reports=HAS_REP?(rrp.data||[]):[];HAS_DEF=!rdf.error;S.sheet_defs=HAS_DEF?(rdf.data||[]):[];HAS_PN=!!rpn&&!rpn.error;S.pnotes=HAS_PN?(rpn.data||[]):[];HAS_SET=!rst.error;S.settings={};if(HAS_SET)(rst.data||[]).forEach(x=>S.settings[x.k]=x.v);S.events.forEach(e=>{e.teams=e.teams||[];e.people=e.people||[];e.emails=e.emails||[]});
+ HAS_COLS=!rco.error;S.sheet_cols=HAS_COLS?rco.data:[];S.sheet_cols.forEach(c=>c.o=c.o||[]);HAS_EVX=!rpr.error;HAS_EVY=!rey.error;HAS_TBY=!rtb.error;HAS_REP=!rrp.error;S.reports=HAS_REP?(rrp.data||[]):[];HAS_DEF=!rdf.error;S.sheet_defs=HAS_DEF?(rdf.data||[]):[];HAS_SPK=!!rsp&&!rsp.error;S.speakers=HAS_SPK?(rsp.data||[]):[];S.speakers.forEach(x=>{if(!Array.isArray(x.pts))x.pts=[]});HAS_PN=!!rpn&&!rpn.error;S.pnotes=HAS_PN?(rpn.data||[]):[];HAS_SET=!rst.error;S.settings={};if(HAS_SET)(rst.data||[]).forEach(x=>S.settings[x.k]=x.v);S.events.forEach(e=>{e.teams=e.teams||[];e.people=e.people||[];e.emails=e.emails||[]});
  HAS_SHEETS=!rsh.error;S.sheet_rows=HAS_SHEETS?rsh.data:[];
  tesOK=false;if(HAS_SHEETS){try{const t=await sb.rpc('tes_status');tesOK=t.data===true}catch(e){}}
  HAS_ASG=!S.tasks.length||'asg' in S.tasks[0];HAS_NUM=!S.tasks.length||'num' in S.tasks[0];HAS_INT=!S.tasks.length||'internal' in S.tasks[0];
@@ -503,7 +522,7 @@ let syncing=Promise.resolve();
 function sync(){syncing=syncing.then(doSync);return syncing}
 async function doSync(){
  const errs=[];const strip=(t,o)=>{if(t==='tasks'){const {c,...r}=o;if(!HAS_TBY)delete r.by;if(!HAS_ASG)delete r.asg;if(!HAS_NUM)delete r.num;if(!HAS_INT)delete r.internal;return r}if(t==='events'){let r={...o};if(!HAS_EVX){delete r.mode;delete r.link}if(!HAS_EVY){delete r.by;delete r.h2;delete r.teams;delete r.people;delete r.emails}return r}if(t==='meetings'&&!HAS_MIN){const {minutes,...r}=o;return r}return o};
- for(const t of [...TABLES,...(HAS_SUG?['suggestions']:[]),...(HAS_SHEETS?['sheet_rows']:[]),...(HAS_COLS?['sheet_cols']:[]),...(HAS_REP?['reports']:[]),...(HAS_PN?['pnotes']:[]),...(HAS_DEF?['sheet_defs']:[])]){
+ for(const t of [...TABLES,...(HAS_SUG?['suggestions']:[]),...(HAS_SHEETS?['sheet_rows']:[]),...(HAS_COLS?['sheet_cols']:[]),...(HAS_REP?['reports']:[]),...(HAS_PN?['pnotes']:[]),...(HAS_SPK?['speakers']:[]),...(HAS_DEF?['sheet_defs']:[])]){
   const old=new Map(last[t].map(o=>[o.id,JSON.stringify(strip(t,o))])),now=new Map(S[t].map(o=>[o.id,o]));
   const up=S[t].filter(o=>old.get(o.id)!==JSON.stringify(strip(t,o))).map(o=>strip(t,o));
   const del=[...old.keys()].filter(id=>!now.has(id));
@@ -1010,11 +1029,11 @@ function teamHubView(){
  if(!k||!T||!teamAccess(k))return header('Aree team','Area team')+BODY+`<div class="card pad"><div class="empty">Non hai accesso a quest'area. Chiedi al team lead o al superadmin.</div></div>`;
  const ts=S.tasks.filter(t=>t.team===k),open=ts.filter(t=>taskState(t).k!=='end'),t7=iso(new Date(TODAY.getTime()+7*864e5));
  const stat=`<div class="card stats"><div class="s"><b>${open.length}</b>Task da fare</div><div class="s"><b>${ts.filter(t=>taskState(t).k==='run').length}</b>In corso</div><div class="s"><b>${open.filter(t=>t.e<=t7).length}</b>In scadenza (7 giorni)</div><div class="s"><b>${ts.filter(t=>!t.own&&taskState(t).k!=='end').length}</b>Da assegnare</div><div class="s"><b>${S.users.filter(u=>u.team===k).length}</b>Persone</div></div>`;
- const sh=TEAM_SHEETS(k),tabs=[['dash','◫ Dashboard'],...sh.map(s=>[s,SHEETS[s].ic+' '+SHEETS[s].t])];
- if(teamTab!=='dash'&&!sh.includes(teamTab))teamTab='dash';
+ const sh=TEAM_SHEETS(k),tabs=[['dash','◫ Dashboard'],...(k==='SP'?[['spk','🗂 Schede speaker']]:[]),...sh.map(s=>[s,SHEETS[s].ic+' '+SHEETS[s].t])];
+ if(teamTab!=='dash'&&!(teamTab==='spk'&&k==='SP')&&!sh.includes(teamTab))teamTab='dash';
  const btn=(can.create()?`<button class="btn" onclick="openTask(null,'${k}')">+ Nuova task</button>`:'')+(canGrant(k)?`<button class="btn ghost" onclick="go('admin')">Gestisci accessi</button>`:'');
  const head=`<div class="crumb">TEDxLerici HUB / Aree team</div><div class="head"><h1><span class="dot" style="width:12px;height:12px;background:${T.c};display:inline-block;margin-right:10px"></span>Team ${T.name}</h1><div style="display:flex;gap:8px">${btn}</div></div>`;
- return head+stat+`<div class="tabs">${tabs.map(([id,l])=>`<button class="${teamTab===id?'on':''}" onclick="setTeamTab('${id}')">${l}</button>`).join('')}<button class="tabadd" title="Aggiungi una sezione al team" onclick="openSection(null,'${k}')">+ Nuova sezione</button></div>`+BODY+(teamTab==='dash'?`<div style="margin-bottom:20px">${ganttCard(ts,{team:k,title:'Timeline del team '+T.name})}</div>`+teamDash(k,open):sheetView(teamTab))}
+ return head+stat+`<div class="tabs">${tabs.map(([id,l])=>`<button class="${teamTab===id?'on':''}" onclick="setTeamTab('${id}')">${l}</button>`).join('')}<button class="tabadd" title="Aggiungi una sezione al team" onclick="openSection(null,'${k}')">+ Nuova sezione</button></div>`+BODY+(teamTab==='dash'?`<div style="margin-bottom:20px">${ganttCard(ts,{team:k,title:'Timeline del team '+T.name})}</div>`+teamDash(k,open):teamTab==='spk'?spkView():sheetView(teamTab))}
 
 function teamDash(k,open){
  const T=TEAMS[k],list=[...open].sort((a,b)=>a.e.localeCompare(b.e)),sh=TEAM_SHEETS(k);
@@ -1032,6 +1051,60 @@ function teamDash(k,open){
   <div class="card pad"><h3>Persone</h3>${people.map(u=>`<div class="li">${av(u)}<div style="flex:1"><b>${esc(u.name)}</b><small>${ROLES[u.role].l}</small></div></div>`).join('')||'<div class="empty">Nessun membro nel team.</div>'}
    ${extra.length?`<p style="font-size:11px;letter-spacing:.1em;color:var(--muted);margin:12px 0 2px">CON ACCESSO CONCESSO</p>${extra.map(u=>`<div class="li">${av(u)}<div style="flex:1"><b>${esc(u.name)}</b><small>${u.team?TEAMS[u.team].name:'Senza team'}</small></div></div>`).join('')}`:''}</div>
   </div></div>`}
+
+/* ---------- SPEAKER: schede con punti preimpostati ---------- */
+const SPK_PH=[['contatto','Contatto'],['contenuti','Contenuti'],['prove','Prove'],['logistica','Logistica']];
+const SPK_TPL=[['contatto','Primo contatto'],['contatto','Call conoscitiva'],['contatto','Conferma e liberatoria firmata'],['contenuti','Bio e foto'],['contenuti','Titolo e abstract del talk'],['contenuti','Slide v1'],['contenuti','Slide finali'],['prove','Prova #1'],['prove','Prova generale'],['logistica','Viaggio e alloggio'],['logistica','Accoglienza e accompagnamento show day']];
+let spkSel=null,spkQ='';
+const spkOK=()=>teamAccess('SP'),spkDelOK=s=>isSA()||isLead('SP')||s.by===me.id;
+const spkFind=id=>S.speakers.find(x=>x.id===id);
+const spkIni=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const spkProg=s=>{const p=s.pts||[],d=p.filter(x=>x.done).length;return {d,n:p.length,pct:p.length?Math.round(d/p.length*100):0}};
+const spkStage=s=>{const h=SPK_PH.find(([ph])=>(s.pts||[]).some(x=>x.ph===ph&&!x.done));return h?h[1]:((s.pts||[]).length?'Pronto':'—')};
+const spkPeople=cur=>{const u=S.users.filter(x=>x.role!=='guest'&&(x.team==='SP'||(x.access||[]).includes('SP')||x.id===cur));return u};
+const spkWho=(p)=>{const u=p.who&&S.users.find(x=>x.id===p.who);return u?esc(u.ini||ini(u.name)):''};
+function spkView(){
+ if(CLOUD&&!HAS_SPK)return `<div class="card pad"><div class="info">Per le schede speaker serve la migrazione SQL 012 (db/migrations).${isSA()?' Eseguila nel SQL Editor di Supabase.':' Chiedi al superadmin di eseguirla.'}</div></div>`;
+ const all=[...S.speakers].sort((a,b)=>a.name.localeCompare(b.name,'it')),qq=spkQ.toLowerCase();
+ const list=all.filter(s=>!qq||(s.name+' '+(s.talk||'')).toLowerCase().includes(qq));
+ if(!all.some(s=>s.id===spkSel))spkSel=all[0]?all[0].id:null;
+ const cur=all.find(s=>s.id===spkSel);
+ return `<div class="spk"><div class="spkl"><div class="spkt"><input id="spq" placeholder="🔍 Cerca uno speaker…" value="${esc(spkQ)}" oninput="spkQ=this.value;render();setTimeout(()=>{spq.focus();spq.setSelectionRange(99,99)})">${spkOK()?`<button class="btn sm" onclick="spkOpen()">+ Nuovo speaker</button>`:''}</div>
+  <div class="spkli">${list.map(s=>{const g=spkProg(s);return `<button class="spki ${s.id===spkSel?'on':''}" onclick="spkSel=${s.id};render()"><span class="nm"><span class="spav">${esc(spkIni(s.name))}</span><span class="tn">${esc(s.name)}</span><small>${g.d}/${g.n}</small></span><span class="spbar ${g.n&&g.d===g.n?'ok':''}"><i style="width:${g.pct}%"></i></span></button>`}).join('')||'<div class="empty" style="padding:10px">Nessuno speaker.</div>'}</div></div>
+  <div>${cur?spkCard(cur):`<div class="card pad"><div class="empty">Nessuna scheda speaker. ${spkOK()?'Crea la prima con «+ Nuovo speaker»: parte già con i punti del template.':''}</div></div>`}</div></div>`}
+function spkCard(s){const g=spkProg(s),can_=spkOK(),dis=can_?'':'disabled',ow=s.owner&&S.users.find(u=>u.id===s.owner),ppl=spkPeople();
+ const row=p=>{const pp=spkPeople(p.who);return `<div class="spkr ${p.done?'dn':''}"><div class="sp1"><input type="checkbox" ${p.done?'checked':''} ${dis} aria-label="Completato" onchange="spkPt(${s.id},${p.id},'done',this.checked)"><input class="spt" value="${esc(p.t)}" ${can_?'':'readonly'} maxlength="200" onchange="spkPt(${s.id},${p.id},'t',this.value)">${can_?`<button class="x-btn" title="Elimina punto" aria-label="Elimina punto" onclick="spkDelPt(${s.id},${p.id})">×</button>`:''}</div><div class="spm"><input type="date" class="spd" value="${esc(p.due||'')}" ${dis} onchange="spkPt(${s.id},${p.id},'due',this.value)"><select class="spw" ${dis} aria-label="Responsabile" onchange="spkPt(${s.id},${p.id},'who',this.value)"><option value="">—</option>${pp.map(u=>`<option value="${esc(u.id)}" ${p.who===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select></div></div>`};
+ const phs=[...SPK_PH,...[...new Set((s.pts||[]).map(p=>p.ph))].filter(x=>!SPK_PH.some(h=>h[0]===x)).map(x=>[x,x])];
+ return `<div class="card pad spkc"><div class="spkh"><span class="spav big">${esc(spkIni(s.name))}</span><div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="font-size:22px;margin:0">${esc(s.name)}</h2><span class="spst">Fase: ${spkStage(s)}</span></div>
+  ${s.talk?`<div style="color:var(--ink2);margin-top:3px">${esc(s.talk)}</div>`:''}
+  <div style="font-size:13px;color:var(--muted);margin-top:6px">${s.email?`<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>`:''}${s.email&&s.phone?' · ':''}${s.phone?`<a href="tel:${esc(s.phone)}">${esc(s.phone)}</a>`:''}${ow?`${s.email||s.phone?' · ':''}Referente: <b style="color:var(--ink)">${esc(ow.name)}</b>`:''}${!s.email&&!s.phone&&!ow?'Nessun contatto inserito':''}</div></div>
+  ${can_?`<button class="btn ghost sm" title="Modifica speaker" aria-label="Modifica speaker" onclick="spkOpen(${s.id})">✎ Modifica</button>`:''}</div>
+  <div style="margin-top:14px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span style="color:var(--muted)">Avanzamento complessivo</span><b>${g.d} di ${g.n} punti · ${g.pct}%</b></div><div class="spbar big ${g.n&&g.d===g.n?'ok':''}"><i style="width:${g.pct}%"></i></div></div></div>
+  <div class="spph">${phs.map(([ph,l])=>{const pts=(s.pts||[]).filter(p=>p.ph===ph),d=pts.filter(p=>p.done).length;
+   return `<div class="card pad"><div class="spphh"><b>${esc(l)}</b><span style="color:${pts.length&&d===pts.length?'var(--ok-c,#1f7a5c)':'var(--muted)'}">${d}/${pts.length}</span></div>${pts.map(row).join('')||'<div class="empty" style="padding:10px 0">Nessun punto.</div>'}
+   ${can_?`<div class="spka"><input id="spn-${esc(ph)}" maxlength="200" placeholder="+ Aggiungi punto a ${esc(l)}…" onkeydown="if(event.key==='Enter'){event.preventDefault();spkAdd(${s.id},'${esc(ph)}')}"><button class="btn ghost sm" onclick="spkAdd(${s.id},'${esc(ph)}')">Aggiungi</button></div>`:''}</div>`}).join('')}</div>
+  <div class="card pad"><b style="font-size:14px">Note sullo speaker</b><textarea id="spnotes" style="margin-top:8px;min-height:72px" ${dis} placeholder="Esigenze tecniche, viaggio, preferenze…" onchange="spkNote(${s.id},this.value)">${esc(s.notes||'')}</textarea>
+   ${can_?`<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn ghost sm" onclick="spkTpl(${s.id})">Aggiungi i punti mancanti del template</button></div>`:''}</div>`}
+function spkOpen(id){if(!spkOK())return;if(CLOUD&&!HAS_SPK)return alert('Per le schede speaker serve la migrazione SQL 012 (cartella db/migrations).');
+ const o=id&&spkFind(id);modal={type:'speaker',s:o?{...o}:{name:'',talk:'',email:'',phone:'',owner:''}};render();setTimeout(()=>{const e=document.getElementById('spnm');if(e)e.focus()})}
+function spkSave(){const m=modal,g=i=>(document.getElementById(i)||{}).value||'';const name=g('spnm').trim();if(!name)return alert('Inserisci il nome dello speaker.');if(!spkOK())return;
+ const f={name:name.slice(0,80),talk:g('spta').trim().slice(0,160),email:g('spem').trim().slice(0,120),phone:g('sppt').trim().slice(0,40),owner:g('spow')||null};
+ if(m.s.id){const o=spkFind(m.s.id);if(!o)return;Object.assign(o,f)}
+ else{const tp=(document.getElementById('sptp')||{}).checked,id=nid(S.speakers);S.speakers.push({id,...f,notes:'',pts:tp?SPK_TPL.map(([ph,t],i)=>({id:i+1,ph,t,due:null,who:null,done:false})):[],by:me.id,d:iso(TODAY)});spkSel=id}
+ save();closeM()}
+function spkDelete(id){const s=spkFind(id);if(!s||!spkDelOK(s))return;if(!confirm('Eliminare la scheda di '+s.name+' e i suoi '+(s.pts||[]).length+' punti?\nL\'operazione non si può annullare.'))return;
+ S.speakers=S.speakers.filter(x=>x.id!==id);if(spkSel===id)spkSel=null;save();closeM()}
+function spkPt(sid,pid,k,v){const s=spkFind(sid);if(!s||!spkOK())return;const p=(s.pts||[]).find(x=>x.id===pid);if(!p)return;
+ if(k==='t'){v=String(v).trim();if(!v){render();return alert('Il titolo del punto non può essere vuoto.')}p.t=v.slice(0,200)}
+ else if(k==='done')p.done=!!v;else p[k]=v||null;
+ save();render()}
+function spkAdd(sid,ph){const s=spkFind(sid),e=document.getElementById('spn-'+ph);if(!s||!e||!spkOK())return;const v=e.value.trim();if(!v)return;
+ s.pts.push({id:nid(s.pts),ph,t:v.slice(0,200),due:null,who:null,done:false});save();render();setTimeout(()=>{const n=document.getElementById('spn-'+ph);if(n)n.focus()})}
+function spkDelPt(sid,pid){const s=spkFind(sid);if(!s||!spkOK())return;const p=s.pts.find(x=>x.id===pid);if(!p||!confirm('Eliminare il punto «'+p.t+'»?'))return;s.pts=s.pts.filter(x=>x.id!==pid);save();render()}
+function spkNote(sid,v){const s=spkFind(sid);if(!s||!spkOK())return;s.notes=String(v).slice(0,4000);save()}
+function spkTpl(sid){const s=spkFind(sid);if(!s||!spkOK())return;const have=new Set(s.pts.map(p=>p.ph+'|'+p.t.toLowerCase()));let n=0;
+ SPK_TPL.forEach(([ph,t])=>{if(!have.has(ph+'|'+t.toLowerCase())){s.pts.push({id:nid(s.pts),ph,t,due:null,who:null,done:false});n++}});
+ if(!n)return alert('Ci sono già tutti i punti del template.');save();render()}
 
 /* ---- foglio ---- */
 function sheetRows(key){return S.sheet_rows.filter(r=>r.sheet===key)}
@@ -1363,6 +1436,14 @@ function modalView0(){
   <div class="f"><label>Tipo di dato</label><select id="nct" onchange="document.getElementById('ncow').style.display=this.value==='sel'?'':'none'">${Object.entries(TYPE_L).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></div>
   <div id="ncow" class="f" style="display:none"><label>Opzioni della tendina</label><input id="nco" placeholder="Separate da virgola (es. Sì, No, Forse)"></div>
   <div class="actions"><button class="btn ghost" onclick="closeM()">Annulla</button><button class="btn" onclick="addCol('${key}')">+ Aggiungi colonna</button></div>`)}
+ if(modal.type==='speaker'){const s=modal.s,isNew=!s.id,ppl=spkPeople(s.owner);
+  return mbg(`<h2>${isNew?'Nuovo speaker':'Modifica speaker'}</h2>
+  <div class="f"><label>Nome e cognome</label><input id="spnm" maxlength="80" value="${esc(s.name)}" placeholder="Es. Marta Bellandi" onkeydown="if(event.key==='Enter'){event.preventDefault();spkSave()}"></div>
+  <div class="f"><label>Titolo del talk</label><input id="spta" maxlength="160" value="${esc(s.talk||'')}" placeholder="Titolo o tema dell'intervento"></div>
+  <div class="row2"><div class="f"><label>Email</label><input id="spem" type="email" maxlength="120" value="${esc(s.email||'')}"></div><div class="f"><label>Telefono</label><input id="sppt" type="tel" maxlength="40" value="${esc(s.phone||'')}"></div></div>
+  <div class="f"><label>Referente nel team</label><select id="spow"><option value="">— Nessuno —</option>${ppl.map(u=>`<option value="${esc(u.id)}" ${s.owner===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select></div>
+  ${isNew?`<label class="chk"><input type="checkbox" id="sptp" checked> Parti dal template «Speaker standard» (${SPK_TPL.length} punti in 4 fasi: li potrai modificare e aggiungerne altri)</label>`:''}
+  <div class="actions">${!isNew&&spkDelOK(s)?`<button class="x-btn" style="margin-right:auto" onclick="spkDelete(${s.id})">Elimina scheda</button>`:''}<button class="btn ghost" onclick="closeM()">Annulla</button><button class="btn" onclick="spkSave()">${isNew?'Crea scheda':'Salva'}</button></div>`)}
  if(modal.type==='section'){const T=TEAMS[modal.team];
   return mbg(`<h2>${modal.id?'Modifica sezione':'Nuova sezione'} · ${esc(T.name)}</h2>
   ${CLOUD&&!HAS_DEF?`<div class="info">Per creare sezioni serve la migrazione SQL 006 (cartella db/migrations).</div>`:''}

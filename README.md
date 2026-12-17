@@ -89,3 +89,6 @@ Su mobile l'app usa grigio di sistema (chiaro/nero), rosso come accento, titoli 
 ### Timeline: mesi precedenti, ordine, collegamenti · permessi lead (migrazione 011)
 - «← Mesi precedenti» estende la timeline di 3 mesi indietro (Reimposta per tornare); selettore dell'ordine (inizio, scadenza, team; di default cronologico); interruttore «Collegamenti» che disegna le frecce tra task dipendenti.
 - Il team lead modifica tutte le task del proprio team (anche create da altri); il superadmin tutte. Serve `db/migrations/011_lead_modifica_task_team.sql`.
+
+### Schede speaker (migrazione 012)
+Nel team Speaker c'è la scheda «🗂 Schede speaker»: elenco a sinistra, scheda a destra con contatti, referente, avanzamento complessivo e i punti per fase (Contatto, Contenuti, Prove, Logistica). Si crea una scheda da «+ Nuovo speaker» (parte dal template di 11 punti, oppure vuota); ogni punto si spunta, si rinomina, ha data e responsabile, si elimina, e se ne aggiungono altri in ogni fase. Serve `db/migrations/012_schede_speaker.sql`. Accesso: superadmin, team lead, membri Speaker e chi ha l'accesso concesso; la scheda la elimina il creatore, il lead Speaker o il superadmin.
