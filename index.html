@@ -367,6 +367,9 @@ table.rep tr.rdone td{background:rgba(34,163,95,.09)}table.rep tr.rdone td:first
 .intc{display:inline-block;font-size:10px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-right:6px}
 .intf .chk{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}.intf .chk input{width:auto}
 .tmtl .gantt{flex:none;max-height:440px}
+.gbar{z-index:2}
+.deps{position:absolute;left:0;top:0;z-index:1;pointer-events:none;overflow:visible}.deps path{pointer-events:stroke}
+.tls{width:auto;height:32px;padding:0 8px;font-size:12px}
 @media(max-width:700px){.gbar.ed .rh{width:18px}}
 </style>
 </head>
@@ -504,10 +507,10 @@ async function doSync(){
   const old=new Map(last[t].map(o=>[o.id,JSON.stringify(strip(t,o))])),now=new Map(S[t].map(o=>[o.id,o]));
   const up=S[t].filter(o=>old.get(o.id)!==JSON.stringify(strip(t,o))).map(o=>strip(t,o));
   const del=[...old.keys()].filter(id=>!now.has(id));
-  if(t==='reports'){ /* righe nuove = insert, righe esistenti = update: con l'upsert Postgres applica anche la regola di inserimento */
+  if(t==='reports'||t==='tasks'){ /* righe nuove = insert, righe esistenti = update: con l'upsert Postgres applica anche la regola di inserimento */
    const ex=new Set(last[t].map(o=>o.id)),ins=up.filter(o=>!ex.has(o.id));
    if(ins.length){const r=await sb.from(t).insert(ins);if(r.error)errs.push(r.error.message)}
-   for(const o of up.filter(o=>ex.has(o.id))){const {id,...rest}=o;const r=await sb.from(t).update(rest).eq('id',id).select('id');if(r.error)errs.push(r.error.message);else if(!(r.data||[]).length)errs.push('Segnalazione non aggiornata: solo il superadmin può modificarla.')}
+   for(const o of up.filter(o=>ex.has(o.id))){const {id,...rest}=o;const r=await sb.from(t).update(rest).eq('id',id).select('id');if(r.error)errs.push(r.error.message);else if(!(r.data||[]).length)errs.push(t==='tasks'?'Task non aggiornata: servono i permessi del suo team lead (se sei team lead esegui la migrazione 011).':'Segnalazione non aggiornata: solo il superadmin può modificarla.')}
   }else
   if(up.length){const r=await sb.from(t).upsert(up);if(r.error)errs.push(r.error.message)}
   if(del.length){const r=await sb.from(t).delete().in('id',del);if(r.error)errs.push(r.error.message)}
@@ -734,9 +737,9 @@ function overview(){
 function isoWeek(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())),n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);return Math.ceil(((t-new Date(Date.UTC(t.getUTCFullYear(),0,1)))/864e5+1)/7)}
 const ld=s=>new Date(s+'T00:00:00');
 const MES=['GEN','FEB','MAR','APR','MAG','GIU','LUG','AGO','SET','OTT','NOV','DIC'];
-const TL_END=new Date(2029,0,1);let tlPast=false;
+const TL_END=new Date(2029,0,1);let tlPast=false,tlBack=0,tlSort='start',tlDeps=false;
 const sod=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
-function tlStart(L){let a=sod(TODAY);if(tlPast)(L||PT()).forEach(t=>{const d=ld(t.s);if(d<a)a=d});return a}
+function tlStart(L){let a=sod(TODAY);if(tlBack>0)a=new Date(a.getFullYear(),a.getMonth()-tlBack,1);if(tlPast)(L||PT()).forEach(t=>{const d=ld(t.s);if(d<a)a=d});return a}
 function ganttCells(sc,st){const end=TL_END,ppd={w:10,m:3.7,q:3}[sc]||3.7,cells=[];
  const push=(a,b,l,sub)=>cells.push({l,sub,w:Math.round((b-a)/864e5*ppd*10)/10});
  const first=st.getTime();
@@ -745,21 +748,28 @@ function ganttCells(sc,st){const end=TL_END,ppd={w:10,m:3.7,q:3}[sc]||3.7,cells=
   push(a,e,'W'+isoWeek(a),a.getDate()+' '+MES[a.getMonth()].toLowerCase()+((a.getMonth()===0&&a.getDate()<=7)||a.getTime()===first?' '+a.getFullYear():''));a=b}}
  else{let a=new Date(st);while(a<end){const b=new Date(a.getFullYear(),a.getMonth()+1,1);push(a,b>end?end:b,MES[a.getMonth()],a.getMonth()===0||a.getTime()===first?String(a.getFullYear()):'');a=b}}
  return {cells,ppd,total:cells.reduce((t,c)=>t+c.w,0)}}
-function scrollToday(){const g=document.querySelector('.gantt');if(g)g.scrollTo({left:0,behavior:'smooth'})}
+function scrollToday(){const g=document.querySelector('.gantt');if(g)g.scrollTo({left:Math.max(0,+(g.dataset.today||0)-40),behavior:'smooth'})}
+function tlMore(n){tlBack=n?tlBack+n:0;render();const g=document.querySelector('.gantt');if(g&&g.dataset.today&&!n)g.scrollLeft=0}
 function setScale(sc){scale=sc;render();const g=document.querySelector('.gantt');if(g&&g.dataset.today)g.scrollLeft=Math.max(0,+g.dataset.today-40)}
 /* timeline riusabile: progetto intero (main) o solo le attivita di un team (dashboard del team) */
 function ganttCard(list,o){o=o||{};
- const st=tlStart(list),t0=sod(TODAY),past=list.filter(t=>ld(t.e)<t0).length;
- const vis=list.filter(t=>filt[t.team]&&(!o.search||t.t.toLowerCase().includes(q.toLowerCase()))&&(tlPast||ld(t.e)>=t0));
+ const st=tlStart(list),t0=sod(TODAY),past=list.filter(t=>ld(t.e)<st).length;
+ const tk=Object.keys(TEAMS),srt={start:(a,b)=>a.s.localeCompare(b.s)||a.e.localeCompare(b.e),end:(a,b)=>a.e.localeCompare(b.e)||a.s.localeCompare(b.s),team:(a,b)=>tk.indexOf(a.team)-tk.indexOf(b.team)||a.s.localeCompare(b.s)}[tlSort]||((a,b)=>0);
+ const vis=list.filter(t=>filt[t.team]&&(!o.search||t.t.toLowerCase().includes(q.toLowerCase()))&&(tlPast||ld(t.e)>=st)).sort(srt);
  const {cells,ppd,total}=ganttCells(scale,st),x=d=>(((typeof d==='string'?ld(d):d)-st)/864e5)*ppd,td=x(t0);
- const bar=t=>{const l=Math.min(Math.max(x(t.s),0),total-40),w=Math.max(Math.min(x(t.e)+ppd,total)-l,40),o2=t.own?U(t.own):null,ce=canEditTask(t);
-  return `<div class="gbar ${t.req?'ext':''} ${t.internal?'int':''} ${ce?'ed':''}" data-id="${t.id}" style="left:${l}px;width:${w}px;background-color:${TEAMS[t.team].c}" title="${esc(t.t+(t.internal?' (interna)':'')+' — '+(o2?o2.name:'da assegnare')+' — '+fmt(t.s)+' → '+fmt(t.e)+' ('+days(t)+' g)'+(ce?' · trascina i bordi per cambiare la durata':''))}" onclick="openTask(${t.id})">${ce?`<i class="rh l" onpointerdown="rsStart(event,${t.id},'l')" onclick="event.stopPropagation()"></i>`:''}<span>${esc(t.t)}</span>${w>230?`<span class="bd">${days(t)} g${o2?' · '+esc(o2.ini||ini(o2.name)):''}</span>`:''}${ce?`<i class="rh r" onpointerdown="rsStart(event,${t.id},'r')" onclick="event.stopPropagation()"></i>`:''}</div>`};
+ const pos=t=>{const l=Math.min(Math.max(x(t.s),0),total-40);return {l,w:Math.max(Math.min(x(t.e)+ppd,total)-l,40)}};
+ const bar=t=>{const {l,w}=pos(t),o2=t.own?U(t.own):null,ce=canEditTask(t),dp=t.dep&&S.tasks.find(y=>y.id===t.dep);
+  return `<div class="gbar ${t.req?'ext':''} ${t.internal?'int':''} ${ce?'ed':''}" data-id="${t.id}" style="left:${l}px;width:${w}px;background-color:${TEAMS[t.team].c}" title="${esc(t.t+(t.internal?' (interna)':'')+' — '+(o2?o2.name:'da assegnare')+' — '+fmt(t.s)+' → '+fmt(t.e)+' ('+days(t)+' g)'+(dp?' · dopo «'+dp.t+'»':'')+(ce?' · trascina i bordi per cambiare la durata':''))}" onclick="openTask(${t.id})">${ce?`<i class="rh l" onpointerdown="rsStart(event,${t.id},'l')" onclick="event.stopPropagation()"></i>`:''}<span>${esc(t.t)}</span>${w>230?`<span class="bd">${days(t)} g${o2?' · '+esc(o2.ini||ini(o2.name)):''}</span>`:''}${ce?`<i class="rh r" onpointerdown="rsStart(event,${t.id},'r')" onclick="event.stopPropagation()"></i>`:''}</div>`};
+ const rowOf=new Map(vis.map((t,i)=>[t.id,i]));
+ const arrows=tlDeps?vis.filter(t=>t.dep&&rowOf.has(t.dep)).map(t=>{const a=S.tasks.find(y=>y.id===t.dep),pa=pos(a),pb=pos(t),y1=rowOf.get(a.id)*60+30,y2=rowOf.get(t.id)*60+30,x1=pa.l+pa.w,x2=pb.l;
+  const d=x2>=x1+16?`M${x1} ${y1}H${x1+8}V${y2}H${x2-1}`:`M${x1} ${y1}H${x1+8}V${y1+(y2>y1?30:-30)}H${x2-10}V${y2}H${x2-1}`;
+  return `<path d="${d}" fill="none" stroke="#8a8a94" stroke-width="1.5" marker-end="url(#ah)"><title>${esc(a.t)} → ${esc(t.t)}</title></path>`}).join(''):'';
  return `<div class="card ${o.team?'tmtl':''}">
  <div class="tools">${o.search?`<input id="qs" placeholder="🔍 Cerca una task..." value="${esc(q)}" oninput="q=this.value;render();setTimeout(()=>{qs.focus();qs.setSelectionRange(99,99)})">`:`<h3>${o.title||'Timeline'}</h3>`}
- <div class="tlr"><button class="btn ghost sm" onclick="scrollToday()">Oggi</button>${past?`<label class="tlp"><input type="checkbox" ${tlPast?'checked':''} onchange="tlPast=this.checked;render()">Mostra anche le concluse (${past})</label>`:''}<div class="seg"><button class="${scale==='w'?'on':''}" onclick="setScale('w')">Settimane</button><button class="${scale==='m'?'on':''}" onclick="setScale('m')">Mesi</button><button class="${scale==='q'?'on':''}" onclick="setScale('q')">Trimestri</button></div></div></div>
+ <div class="tlr"><button class="btn ghost sm" title="Mostra altri 3 mesi precedenti" onclick="tlMore(3)">← Mesi precedenti</button>${tlBack?`<button class="btn ghost sm" onclick="tlMore(0)">Reimposta</button>`:''}<button class="btn ghost sm" onclick="scrollToday()">Oggi</button><select class="tls" title="Ordine delle task" onchange="tlSort=this.value;render()"><option value="start" ${tlSort==='start'?'selected':''}>Ordine: data di inizio</option><option value="end" ${tlSort==='end'?'selected':''}>Ordine: scadenza</option><option value="team" ${tlSort==='team'?'selected':''}>Ordine: team</option></select><label class="tlp"><input type="checkbox" ${tlDeps?'checked':''} onchange="tlDeps=this.checked;render()">Collegamenti</label>${past?`<label class="tlp"><input type="checkbox" ${tlPast?'checked':''} onchange="tlPast=this.checked;render()">Mostra anche le concluse (${past})</label>`:''}<div class="seg"><button class="${scale==='w'?'on':''}" onclick="setScale('w')">Settimane</button><button class="${scale==='m'?'on':''}" onclick="setScale('m')">Mesi</button><button class="${scale==='q'?'on':''}" onclick="setScale('q')">Trimestri</button></div></div></div>
  <div class="gantt" data-ppd="${ppd}" data-today="${td>=0&&td<=total?Math.round(td):''}"><div class="gl"><div class="gh">ATTIVITÀ<span class="gh2">&nbsp;· OWNER · DURATA</span></div>${vis.map(ganttRow).join('')||'<div class="empty">Nessuna task.</div>'}</div>
  <div class="gr"><div style="width:${total}px"><div class="months">${cells.map(c=>`<div style="flex:0 0 ${c.w}px" title="${c.l}${c.sub?' · dal '+c.sub:''}"><span style="text-align:center;line-height:1.35">${c.w>=26?c.l:''}${c.sub&&c.w>=60?`<br><small style="letter-spacing:0;opacity:.8">${c.sub}</small>`:''}</span></div>`).join('')}</div>
- <div class="lanes"><div class="gridl">${cells.map(c=>`<i style="flex:0 0 ${c.w}px"></i>`).join('')}</div>${td>=0&&td<=total?`<div class="evl" style="left:${td}px;border-left:2px solid var(--info-c)" title="Oggi"></div>`:''}<div class="evl" style="left:${x(mainDate())}px"></div>${vis.map(t=>`<div class="lane">${bar(t)}</div>`).join('')}</div></div></div></div>
+ <div class="lanes"><svg class="deps" width="${total}" height="${vis.length*60}" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#8a8a94"/></marker></defs>${arrows}</svg><div class="gridl">${cells.map(c=>`<i style="flex:0 0 ${c.w}px"></i>`).join('')}</div>${td>=0&&td<=total?`<div class="evl" style="left:${td}px;border-left:2px solid var(--info-c)" title="Oggi"></div>`:''}<div class="evl" style="left:${x(mainDate())}px"></div>${vis.map(t=>`<div class="lane">${bar(t)}</div>`).join('')}</div></div></div></div>
  <div class="foot tlfoot"><span>▨ Barra a righe = richiesta da un altro team</span>${list.some(t=>t.internal)?'<span>┄ Tratteggiata = task interna del team</span>':''}<span style="color:var(--info-c)">│ Oggi</span><span style="color:var(--red)">┆ Data evento</span><span>Trascina i bordi di una barra per cambiare la durata</span><span style="margin-left:auto">● stato: verde in corso · blu da iniziare · grigio terminata</span></div></div>`}
 function timeline(){return header('Pianificazione','Timeline di progetto',newTaskBtn())+stats()+BODY+ganttCard(PT(),{search:true})}
 
@@ -1284,7 +1294,7 @@ function modalView0(){
   const outside=t.own&&!owners.some(u=>u.id===t.own)&&S.users.find(u=>u.id===t.own);
   const noOwn=!ext&&!owners.length;
   return mbg(`<h2>${isNew?(modal.fromSug?'Nuova task dal suggerimento':'Nuova task'):(ed?'Modifica task':esc(t.t))}${!isNew&&!ed&&canEd?`<button class="btn ghost sm" style="float:right;margin-left:12px" title="Modifica task" aria-label="Modifica task" onclick="editTask()">✎</button>`:''}</h2>
-  ${!isNew&&!ed&&!canEd?`<div class="lock">🔒 ${me.role==='guest'?'Sola lettura: gli ospiti possono solo consultare.':`Solo ${crt?'<b>'+esc(crt.name)+'</b>, che ha creato la task,':'chi ha creato la task'} può modificarla. Tu puoi lasciare un commento.`}</div>`:''}
+  ${!isNew&&!ed&&!canEd?`<div class="lock">🔒 ${me.role==='guest'?'Sola lettura: gli ospiti possono solo consultare.':`Possono modificarla ${crt?'<b>'+esc(crt.name)+'</b>, che l\'ha creata,':'chi l\'ha creata'}, il team lead di <b>${TEAMS[t.team].name}</b> e il superadmin. Tu puoi lasciare un commento.`}</div>`:''}
   ${ext?'':intBox(t,ed)}
   ${!isNew&&crt?`<p style="font-size:12px;color:var(--muted);margin:-4px 0 10px">Creata da <b>${esc(crt.name)}</b></p>`:''}
   ${modal.fromSug?`<div class="info">Suggerita dagli appunti della riunione: controlla i dati e premi «Crea task» per accettarla.</div>`:''}
@@ -1297,7 +1307,7 @@ function modalView0(){
   ${ext?`<div class="info">Stai creando una richiesta per un altro team: arriverà nella casella “Da assegnare” di ${TEAMS[t.team].name}, il cui team lead la assegnerà a una persona.</div>`:''}
   ${ext?'':!HAS_ASG?(isSA()&&CLOUD?`<div class="info">Per assegnare una task a più persone esegui prima la migrazione SQL nella cartella db/migrations.</div>`:''):`<div class="f"><label>Altre persone coinvolte <span style="font-weight:400">(oltre all'owner)</span></label><div class="pick" id="fasgbox">${others.map(u=>`<label><input type="checkbox" class="fasg" value="${esc(u.id)}" ${(t.asg||[]).includes(u.id)?'checked':''} ${ed?'':'disabled'}>${esc(u.name)}${u.team?' · '+TEAMS[u.team].name:''}</label>`).join('')||'<span style="color:var(--muted);font-size:13px;padding:6px 0;display:block">Nessun altro utente.</span>'}</div></div>`}
   <div class="row2"><div class="f"><label>Inizio</label><input type="date" id="fs" value="${t.s}" ${ed?'':'disabled'}></div><div class="f"><label>Scadenza</label><input type="date" id="fe" value="${t.e}" ${ed?'':'disabled'}></div></div>
-  <div class="f"><label>Dipende da</label><select id="fdep" ${ed?'':'disabled'}><option value="">Nessuna</option>${S.tasks.filter(x=>x.id!==t.id).map(x=>`<option value="${x.id}" ${t.dep===x.id?'selected':''}>${esc(x.t)}</option>`).join('')}</select></div>
+  <div class="f"><label>Dipende da</label><select id="fdep" ${ed?'':'disabled'}><option value="">Nessuna</option>${[...S.tasks].filter(x=>x.id!==t.id&&seeTask(x)).sort((a,b)=>a.s.localeCompare(b.s)).map(x=>`<option value="${x.id}" ${t.dep===x.id?'selected':''}>${esc(x.t)} · ${TEAMS[x.team].name} · ${fmt(x.s)}</option>`).join('')}</select>${(()=>{const dn=t.id?S.tasks.filter(x=>x.dep===t.id&&seeTask(x)):[];return dn.length?`<small style="color:var(--muted);display:block;margin-top:6px">Sblocca: ${dn.map(x=>esc(x.t)).join(', ')}</small>`:''})()}</div>
   ${!isNew?`<h3 style="margin:18px 0 10px">Commenti</h3>${t.c.map((c,i)=>commentHtml(c,i)).join('')||'<p style="color:var(--muted);font-size:13px;margin-bottom:8px">Nessun commento.</p>'}
   ${can.comment()?`<div style="display:flex;gap:8px"><input id="fc" placeholder="Scrivi un commento..." value="${esc(modal.draft||'')}"><button class="btn ghost sm" onclick="addComment()">Invia</button></div>`:''}`:''}
   <div class="actions">${!isNew&&can.del(t)?`<button class="x-btn" style="margin-right:auto" onclick="delTask()">Elimina task</button>`:''}
@@ -1440,7 +1450,7 @@ function modalView0(){
 /* ================= AZIONI ================= */
 function go(v){view=v;rv=null;q='';moreOpen=false;render()}
 function closeM(){modal=null;render()}
-const canEditTask=t=>!t.id||(HAS_TBY&&t.by?t.by===me.id:can.edit(t))||(!t.own&&can.assign(t));
+const canEditTask=t=>!t.id||isSA()||isLead(t.team)||(HAS_TBY&&t.by?t.by===me.id:can.edit(t))||(!t.own&&can.assign(t));
 function openTask(id,team){if(Date.now()-rsSuppress<350)return;if(!id&&!can.create())return;
  const t=id?JSON.parse(JSON.stringify(S.tasks.find(x=>x.id===id))):{t:'',team:team||me.team||'MK',req:null,internal:!!team&&HAS_INT,own:me.role==='member'&&(!team||team===me.team)?me.id:null,s:iso(TODAY),e:iso(new Date(TODAY.getTime()+14*864e5)),p:0,dep:null,asg:[],c:[]};
  modal={type:'task',t,edit:!id};render()}

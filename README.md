@@ -85,3 +85,7 @@ Su mobile l'app usa grigio di sistema (chiaro/nero), rosso come accento, titoli 
 - Tolto l'ID numerico (#001) da tutta l'interfaccia.
 - Nella dashboard di ogni team c'è la timeline con le sole attività del team.
 - Le task create dalla pagina del team nascono **interne**: le vedono team, team lead e superadmin. Spuntando «Mostra nella timeline principale» diventano pubbliche. Serve `db/migrations/010_task_interne_team.sql`.
+
+### Timeline: mesi precedenti, ordine, collegamenti · permessi lead (migrazione 011)
+- «← Mesi precedenti» estende la timeline di 3 mesi indietro (Reimposta per tornare); selettore dell'ordine (inizio, scadenza, team; di default cronologico); interruttore «Collegamenti» che disegna le frecce tra task dipendenti.
+- Il team lead modifica tutte le task del proprio team (anche create da altri); il superadmin tutte. Serve `db/migrations/011_lead_modifica_task_team.sql`.
