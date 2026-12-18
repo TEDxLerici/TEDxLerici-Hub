@@ -1056,6 +1056,9 @@ function teamDash(k,open){
 const SPK_PH=[['contatto','Contatto'],['contenuti','Contenuti'],['prove','Prove'],['logistica','Logistica']];
 const SPK_TPL=[['contatto','Primo contatto'],['contatto','Call conoscitiva'],['contatto','Conferma e liberatoria firmata'],['contenuti','Bio e foto'],['contenuti','Titolo e abstract del talk'],['contenuti','Slide v1'],['contenuti','Slide finali'],['prove','Prova #1'],['prove','Prova generale'],['logistica','Viaggio e alloggio'],['logistica','Accoglienza e accompagnamento show day']];
 let spkSel=null,spkQ='';
+/* template dei punti: personalizzato (impostazione condivisa) oppure quello predefinito */
+const spkTplList=()=>{try{const a=JSON.parse((S.settings||{}).speaker_template||'null');if(Array.isArray(a)&&a.length&&a.every(x=>x&&SPK_PH.some(h=>h[0]===x.ph)&&typeof x.t==='string'&&x.t.trim()))return a.map(x=>[x.ph,x.t.trim()])}catch(e){}return SPK_TPL};
+const spkTplOK=()=>isSA()||isLead('SP');
 const spkOK=()=>teamAccess('SP'),spkDelOK=s=>isSA()||isLead('SP')||s.by===me.id;
 const spkFind=id=>S.speakers.find(x=>x.id===id);
 const spkIni=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
@@ -1069,7 +1072,7 @@ function spkView(){
  const list=all.filter(s=>!qq||(s.name+' '+(s.talk||'')).toLowerCase().includes(qq));
  if(!all.some(s=>s.id===spkSel))spkSel=all[0]?all[0].id:null;
  const cur=all.find(s=>s.id===spkSel);
- return `<div class="spk"><div class="spkl"><div class="spkt"><input id="spq" placeholder="🔍 Cerca uno speaker…" value="${esc(spkQ)}" oninput="spkQ=this.value;render();setTimeout(()=>{spq.focus();spq.setSelectionRange(99,99)})">${spkOK()?`<button class="btn sm" onclick="spkOpen()">+ Nuovo speaker</button>`:''}</div>
+ return `<div class="spk"><div class="spkl"><div class="spkt"><input id="spq" placeholder="🔍 Cerca uno speaker…" value="${esc(spkQ)}" oninput="spkQ=this.value;render();setTimeout(()=>{spq.focus();spq.setSelectionRange(99,99)})">${spkOK()?`<button class="btn sm" onclick="spkOpen()">+ Nuovo speaker</button>`:''}${spkTplOK()?`<button class="btn ghost sm" title="Modifica il template dei punti" onclick="tplOpen()">⚙ Template punti</button>`:''}</div>
   <div class="spkli">${list.map(s=>{const g=spkProg(s);return `<button class="spki ${s.id===spkSel?'on':''}" onclick="spkSel=${s.id};render()"><span class="nm"><span class="spav">${esc(spkIni(s.name))}</span><span class="tn">${esc(s.name)}</span><small>${g.d}/${g.n}</small></span><span class="spbar ${g.n&&g.d===g.n?'ok':''}"><i style="width:${g.pct}%"></i></span></button>`}).join('')||'<div class="empty" style="padding:10px">Nessuno speaker.</div>'}</div></div>
   <div>${cur?spkCard(cur):`<div class="card pad"><div class="empty">Nessuna scheda speaker. ${spkOK()?'Crea la prima con «+ Nuovo speaker»: parte già con i punti del template.':''}</div></div>`}</div></div>`}
 function spkCard(s){const g=spkProg(s),can_=spkOK(),dis=can_?'':'disabled',ow=s.owner&&S.users.find(u=>u.id===s.owner),ppl=spkPeople();
@@ -1085,12 +1088,21 @@ function spkCard(s){const g=spkProg(s),can_=spkOK(),dis=can_?'':'disabled',ow=s.
    ${can_?`<div class="spka"><input id="spn-${esc(ph)}" maxlength="200" placeholder="+ Aggiungi punto a ${esc(l)}…" onkeydown="if(event.key==='Enter'){event.preventDefault();spkAdd(${s.id},'${esc(ph)}')}"><button class="btn ghost sm" onclick="spkAdd(${s.id},'${esc(ph)}')">Aggiungi</button></div>`:''}</div>`}).join('')}</div>
   <div class="card pad"><b style="font-size:14px">Note sullo speaker</b><textarea id="spnotes" style="margin-top:8px;min-height:72px" ${dis} placeholder="Esigenze tecniche, viaggio, preferenze…" onchange="spkNote(${s.id},this.value)">${esc(s.notes||'')}</textarea>
    ${can_?`<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn ghost sm" onclick="spkTpl(${s.id})">Aggiungi i punti mancanti del template</button></div>`:''}</div>`}
+function tplOpen(){if(!spkTplOK())return;modal={type:'spktpl',tp:spkTplList().map(([ph,t])=>({ph,t}))};render()}
+function tplAdd(ph){const e=document.getElementById('tpn-'+ph),v=e&&e.value.trim();if(!v)return;modal.tp.push({ph,t:v.slice(0,200)});render();setTimeout(()=>{const n=document.getElementById('tpn-'+ph);if(n)n.focus()})}
+function tplDel(i){modal.tp.splice(i,1);render()}
+function tplMove(i,d){const j=i+d,a=modal.tp;if(j<0||j>=a.length||a[j].ph!==a[i].ph)return;[a[i],a[j]]=[a[j],a[i]];render()}
+function tplReset(){if(!confirm('Ripristinare il template predefinito? Le tue modifiche non salvate andranno perse.'))return;modal.tp=SPK_TPL.map(([ph,t])=>({ph,t}));render()}
+async function tplSave(){if(!spkTplOK())return;const tp=modal.tp.map(x=>({ph:x.ph,t:String(x.t).trim().slice(0,200)})).filter(x=>x.t);if(!tp.length)return alert('Il template deve avere almeno un punto.');
+ const v=JSON.stringify(tp);
+ if(CLOUD){if(!HAS_SET)return alert('Serve la migrazione SQL 006 (cartella db/migrations).');const r=await sb.from('hub_settings').upsert({k:'speaker_template',v});if(r.error)return alert(r.error.message+'\n\nSe i permessi non bastano esegui la migrazione 013 (db/migrations).')}
+ S.settings=S.settings||{};S.settings.speaker_template=v;if(!CLOUD)save();closeM()}
 function spkOpen(id){if(!spkOK())return;if(CLOUD&&!HAS_SPK)return alert('Per le schede speaker serve la migrazione SQL 012 (cartella db/migrations).');
  const o=id&&spkFind(id);modal={type:'speaker',s:o?{...o}:{name:'',talk:'',email:'',phone:'',owner:''}};render();setTimeout(()=>{const e=document.getElementById('spnm');if(e)e.focus()})}
 function spkSave(){const m=modal,g=i=>(document.getElementById(i)||{}).value||'';const name=g('spnm').trim();if(!name)return alert('Inserisci il nome dello speaker.');if(!spkOK())return;
  const f={name:name.slice(0,80),talk:g('spta').trim().slice(0,160),email:g('spem').trim().slice(0,120),phone:g('sppt').trim().slice(0,40),owner:g('spow')||null};
  if(m.s.id){const o=spkFind(m.s.id);if(!o)return;Object.assign(o,f)}
- else{const tp=(document.getElementById('sptp')||{}).checked,id=nid(S.speakers);S.speakers.push({id,...f,notes:'',pts:tp?SPK_TPL.map(([ph,t],i)=>({id:i+1,ph,t,due:null,who:null,done:false})):[],by:me.id,d:iso(TODAY)});spkSel=id}
+ else{const tp=(document.getElementById('sptp')||{}).checked,id=nid(S.speakers);S.speakers.push({id,...f,notes:'',pts:tp?spkTplList().map(([ph,t],i)=>({id:i+1,ph,t,due:null,who:null,done:false})):[],by:me.id,d:iso(TODAY)});spkSel=id}
  save();closeM()}
 function spkDelete(id){const s=spkFind(id);if(!s||!spkDelOK(s))return;if(!confirm('Eliminare la scheda di '+s.name+' e i suoi '+(s.pts||[]).length+' punti?\nL\'operazione non si può annullare.'))return;
  S.speakers=S.speakers.filter(x=>x.id!==id);if(spkSel===id)spkSel=null;save();closeM()}
@@ -1103,7 +1115,7 @@ function spkAdd(sid,ph){const s=spkFind(sid),e=document.getElementById('spn-'+ph
 function spkDelPt(sid,pid){const s=spkFind(sid);if(!s||!spkOK())return;const p=s.pts.find(x=>x.id===pid);if(!p||!confirm('Eliminare il punto «'+p.t+'»?'))return;s.pts=s.pts.filter(x=>x.id!==pid);save();render()}
 function spkNote(sid,v){const s=spkFind(sid);if(!s||!spkOK())return;s.notes=String(v).slice(0,4000);save()}
 function spkTpl(sid){const s=spkFind(sid);if(!s||!spkOK())return;const have=new Set(s.pts.map(p=>p.ph+'|'+p.t.toLowerCase()));let n=0;
- SPK_TPL.forEach(([ph,t])=>{if(!have.has(ph+'|'+t.toLowerCase())){s.pts.push({id:nid(s.pts),ph,t,due:null,who:null,done:false});n++}});
+ spkTplList().forEach(([ph,t])=>{if(!have.has(ph+'|'+t.toLowerCase())){s.pts.push({id:nid(s.pts),ph,t,due:null,who:null,done:false});n++}});
  if(!n)return alert('Ci sono già tutti i punti del template.');save();render()}
 
 /* ---- foglio ---- */
@@ -1436,13 +1448,18 @@ function modalView0(){
   <div class="f"><label>Tipo di dato</label><select id="nct" onchange="document.getElementById('ncow').style.display=this.value==='sel'?'':'none'">${Object.entries(TYPE_L).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></div>
   <div id="ncow" class="f" style="display:none"><label>Opzioni della tendina</label><input id="nco" placeholder="Separate da virgola (es. Sì, No, Forse)"></div>
   <div class="actions"><button class="btn ghost" onclick="closeM()">Annulla</button><button class="btn" onclick="addCol('${key}')">+ Aggiungi colonna</button></div>`)}
+ if(modal.type==='spktpl'){
+  return mbg(`<h2>Template punti speaker</h2>
+  <p class="hint" style="margin:0 0 12px">Sono i punti che ogni nuova scheda speaker riceve alla creazione. Le schede già create non cambiano; per aggiungervi i punti nuovi usa «Aggiungi i punti mancanti del template» nella scheda.</p>
+  ${SPK_PH.map(([ph,l])=>`<div class="f"><label>${esc(l)}</label>${modal.tp.map((x,i)=>x.ph!==ph?'':`<div class="spka" style="margin-bottom:6px"><input value="${esc(x.t)}" maxlength="200" aria-label="Punto" onchange="modal.tp[${i}].t=this.value"><button class="x-btn" title="Su" aria-label="Sposta su" onclick="tplMove(${i},-1)">↑</button><button class="x-btn" title="Giù" aria-label="Sposta giù" onclick="tplMove(${i},1)">↓</button><button class="x-btn" title="Elimina punto" aria-label="Elimina punto" onclick="tplDel(${i})">×</button></div>`).join('')}<div class="spka"><input id="tpn-${ph}" maxlength="200" placeholder="+ Aggiungi punto a ${esc(l)}…" onkeydown="if(event.key==='Enter'){event.preventDefault();tplAdd('${ph}')}"><button class="btn ghost sm" onclick="tplAdd('${ph}')">Aggiungi</button></div></div>`).join('')}
+  <div class="actions"><button class="x-btn" style="margin-right:auto" onclick="tplReset()">Ripristina predefinito</button><button class="btn ghost" onclick="closeM()">Annulla</button><button class="btn" onclick="tplSave()">Salva template</button></div>`)}
  if(modal.type==='speaker'){const s=modal.s,isNew=!s.id,ppl=spkPeople(s.owner);
   return mbg(`<h2>${isNew?'Nuovo speaker':'Modifica speaker'}</h2>
   <div class="f"><label>Nome e cognome</label><input id="spnm" maxlength="80" value="${esc(s.name)}" placeholder="Es. Marta Bellandi" onkeydown="if(event.key==='Enter'){event.preventDefault();spkSave()}"></div>
   <div class="f"><label>Titolo del talk</label><input id="spta" maxlength="160" value="${esc(s.talk||'')}" placeholder="Titolo o tema dell'intervento"></div>
   <div class="row2"><div class="f"><label>Email</label><input id="spem" type="email" maxlength="120" value="${esc(s.email||'')}"></div><div class="f"><label>Telefono</label><input id="sppt" type="tel" maxlength="40" value="${esc(s.phone||'')}"></div></div>
   <div class="f"><label>Referente nel team</label><select id="spow"><option value="">— Nessuno —</option>${ppl.map(u=>`<option value="${esc(u.id)}" ${s.owner===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select></div>
-  ${isNew?`<label class="chk"><input type="checkbox" id="sptp" checked> Parti dal template «Speaker standard» (${SPK_TPL.length} punti in 4 fasi: li potrai modificare e aggiungerne altri)</label>`:''}
+  ${isNew?`<label class="chk"><input type="checkbox" id="sptp" checked> Parti dal template «Speaker standard» (${spkTplList().length} punti in 4 fasi: li potrai modificare e aggiungerne altri)</label>`:''}
   <div class="actions">${!isNew&&spkDelOK(s)?`<button class="x-btn" style="margin-right:auto" onclick="spkDelete(${s.id})">Elimina scheda</button>`:''}<button class="btn ghost" onclick="closeM()">Annulla</button><button class="btn" onclick="spkSave()">${isNew?'Crea scheda':'Salva'}</button></div>`)}
  if(modal.type==='section'){const T=TEAMS[modal.team];
   return mbg(`<h2>${modal.id?'Modifica sezione':'Nuova sezione'} · ${esc(T.name)}</h2>
