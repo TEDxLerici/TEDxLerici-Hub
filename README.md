@@ -92,3 +92,6 @@ Su mobile l'app usa grigio di sistema (chiaro/nero), rosso come accento, titoli 
 
 ### Schede speaker (migrazione 012)
 Nel team Speaker c'è la scheda «🗂 Schede speaker»: elenco a sinistra, scheda a destra con contatti, referente, avanzamento complessivo e i punti per fase (Contatto, Contenuti, Prove, Logistica). Si crea una scheda da «+ Nuovo speaker» (parte dal template di 11 punti, oppure vuota); ogni punto si spunta, si rinomina, ha data e responsabile, si elimina, e se ne aggiungono altri in ogni fase. Serve `db/migrations/012_schede_speaker.sql`. Accesso: superadmin, team lead, membri Speaker e chi ha l'accesso concesso; la scheda la elimina il creatore, il lead Speaker o il superadmin.
+
+### Template punti speaker modificabile (migrazione 013)
+Dalla scheda «Schede speaker», il pulsante «⚙ Template punti» (superadmin e team lead Speaker) permette di rinominare, riordinare, eliminare e aggiungere i punti che ricevono le nuove schede, o di ripristinare quello predefinito. Le schede esistenti non cambiano (usa «Aggiungi i punti mancanti del template»). Serve `db/migrations/013_template_speaker.sql` (richiede la 011).
