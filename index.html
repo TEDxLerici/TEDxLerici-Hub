@@ -472,10 +472,10 @@ sheet_rows:[
 };
 const CLOUD=!!(CFG.url&&CFG.key&&window.supabase);
 const sb=CLOUD?supabase.createClient(CFG.url,CFG.key):null;
-let S, last=null, loading=CLOUD, bootErr='', HAS_ASG=true, HAS_NUM=true, HAS_MIN=true, HAS_SUG=true, HAS_PROF=true, HAS_SHEETS=true, HAS_ACC=true, HAS_COLS=true, HAS_EVX=true, HAS_EVY=true, HAS_TBY=true, HAS_REP=true, HAS_PN=true, HAS_INT=true, HAS_SPK=true, HAS_STS=true, pnCat='commento', pnDraft='', HAS_DEF=true, HAS_SET=true;
-if(CLOUD)S={users:[],tasks:[],events:[],files:[],notes:[],pnotes:[],speakers:[],meetings:[],folders:[],suggestions:[],sheet_rows:[],sheet_cols:[],reports:[],sheet_defs:[],settings:{}};
+let S, last=null, loading=CLOUD, bootErr='', HAS_ASG=true, HAS_NUM=true, HAS_MIN=true, HAS_SUG=true, HAS_PROF=true, HAS_SHEETS=true, HAS_ACC=true, HAS_COLS=true, HAS_EVX=true, HAS_EVY=true, HAS_TBY=true, HAS_REP=true, HAS_PN=true, HAS_INT=true, HAS_SPK=true, HAS_STS=true, HAS_SER=true, HAS_TDO=true, pnCat='commento', pnDraft='', HAS_DEF=true, HAS_SET=true;
+if(CLOUD)S={users:[],tasks:[],events:[],files:[],notes:[],pnotes:[],speakers:[],team_items:[],meetings:[],folders:[],suggestions:[],sheet_rows:[],sheet_cols:[],reports:[],sheet_defs:[],settings:{}};
 else{try{S=JSON.parse(localStorage.getItem('tedxl2'))}catch(e){} if(!S||!S.meetings)S=JSON.parse(JSON.stringify(seed));}
-if(!S.pnotes)S.pnotes=[];if(!S.speakers)S.speakers=[];
+if(!S.pnotes)S.pnotes=[];if(!S.speakers)S.speakers=[];if(!S.team_items)S.team_items=[];
 if(!S.suggestions)S.suggestions=[];
 if(!S.sheet_cols)S.sheet_cols=[];if(!S.reports)S.reports=[];if(!S.sheet_defs)S.sheet_defs=[];if(!S.settings)S.settings={};
 if(!S.sheet_rows)S.sheet_rows=CLOUD?[]:JSON.parse(JSON.stringify(seed.sheet_rows));
@@ -494,14 +494,14 @@ const save=()=>{if(CLOUD){sync();return}try{localStorage.setItem('tedxl2',JSON.s
 const TABLES=['tasks','events','files','notes','meetings'];
 async function load(){
  const names=['profiles',...TABLES,'folders'];
- const res=await Promise.all([...names.map(n=>sb.from(n).select('*')),sb.from('suggestions').select('*'),sb.from('sheet_rows').select('*'),sb.from('sheet_cols').select('*'),sb.from('events').select('mode').limit(1),sb.from('events').select('by,h2,teams,people,emails').limit(1),sb.from('tasks').select('by').limit(1),sb.from('reports').select('*'),sb.from('sheet_defs').select('*'),sb.from('hub_settings').select('*'),sb.from('pnotes').select('*'),sb.from('speakers').select('*')]);
- const rsp=res.pop(),rpn=res.pop(),rst=res.pop(),rdf=res.pop(),rrp=res.pop(),rtb=res.pop(),rey=res.pop(),rpr=res.pop(),rco=res.pop(),rsh=res.pop(),rs=res.pop();
+ const res=await Promise.all([...names.map(n=>sb.from(n).select('*')),sb.from('suggestions').select('*'),sb.from('sheet_rows').select('*'),sb.from('sheet_cols').select('*'),sb.from('events').select('mode').limit(1),sb.from('events').select('by,h2,teams,people,emails').limit(1),sb.from('tasks').select('by').limit(1),sb.from('reports').select('*'),sb.from('sheet_defs').select('*'),sb.from('hub_settings').select('*'),sb.from('pnotes').select('*'),sb.from('speakers').select('*'),sb.from('team_items').select('*')]);
+ const rti=res.pop(),rsp=res.pop(),rpn=res.pop(),rst=res.pop(),rdf=res.pop(),rrp=res.pop(),rtb=res.pop(),rey=res.pop(),rpr=res.pop(),rco=res.pop(),rsh=res.pop(),rs=res.pop();
  const err=res.find(r=>r.error);if(err)throw err.error;
  const [p,...rest]=res;S.users=p.data;
  TABLES.forEach((t,i)=>S[t]=rest[i].data);
  S.folders=rest[TABLES.length].data.map(x=>x.name).sort();
  HAS_SUG=!rs.error;S.suggestions=HAS_SUG?rs.data:[];
- HAS_COLS=!rco.error;S.sheet_cols=HAS_COLS?rco.data:[];S.sheet_cols.forEach(c=>c.o=c.o||[]);HAS_EVX=!rpr.error;HAS_EVY=!rey.error;HAS_TBY=!rtb.error;HAS_REP=!rrp.error;S.reports=HAS_REP?(rrp.data||[]):[];HAS_DEF=!rdf.error;S.sheet_defs=HAS_DEF?(rdf.data||[]):[];HAS_SPK=!!rsp&&!rsp.error;S.speakers=HAS_SPK?(rsp.data||[]):[];S.speakers.forEach(x=>{if(!Array.isArray(x.pts))x.pts=[]});HAS_PN=!!rpn&&!rpn.error;S.pnotes=HAS_PN?(rpn.data||[]):[];HAS_SET=!rst.error;S.settings={};if(HAS_SET)(rst.data||[]).forEach(x=>S.settings[x.k]=x.v);S.events.forEach(e=>{e.teams=e.teams||[];e.people=e.people||[];e.emails=e.emails||[]});
+ HAS_COLS=!rco.error;S.sheet_cols=HAS_COLS?rco.data:[];S.sheet_cols.forEach(c=>c.o=c.o||[]);HAS_EVX=!rpr.error;HAS_EVY=!rey.error;HAS_SER=!rey.error&&(!S.events.length||'series' in S.events[0]);HAS_TBY=!rtb.error;HAS_REP=!rrp.error;S.reports=HAS_REP?(rrp.data||[]):[];HAS_DEF=!rdf.error;S.sheet_defs=HAS_DEF?(rdf.data||[]):[];HAS_TDO=!!rti&&!rti.error;S.team_items=HAS_TDO?(rti.data||[]):[];HAS_SPK=!!rsp&&!rsp.error;S.speakers=HAS_SPK?(rsp.data||[]):[];S.speakers.forEach(x=>{if(!Array.isArray(x.pts))x.pts=[]});HAS_PN=!!rpn&&!rpn.error;S.pnotes=HAS_PN?(rpn.data||[]):[];HAS_SET=!rst.error;S.settings={};if(HAS_SET)(rst.data||[]).forEach(x=>S.settings[x.k]=x.v);S.events.forEach(e=>{e.teams=e.teams||[];e.people=e.people||[];e.emails=e.emails||[]});
  HAS_SHEETS=!rsh.error;S.sheet_rows=HAS_SHEETS?rsh.data:[];
  tesOK=false;if(HAS_SHEETS){try{const t=await sb.rpc('tes_status');tesOK=t.data===true}catch(e){}}
  HAS_ASG=!S.tasks.length||'asg' in S.tasks[0];HAS_NUM=!S.tasks.length||'num' in S.tasks[0];HAS_INT=!S.tasks.length||'internal' in S.tasks[0];HAS_STS=!S.tasks.length||'status' in S.tasks[0];
@@ -523,8 +523,8 @@ async function boot(){
 let syncing=Promise.resolve();
 function sync(){syncing=syncing.then(doSync);return syncing}
 async function doSync(){
- const errs=[];const strip=(t,o)=>{if(t==='tasks'){const {c,...r}=o;if(!HAS_TBY)delete r.by;if(!HAS_ASG)delete r.asg;if(!HAS_NUM)delete r.num;if(!HAS_INT)delete r.internal;if(!HAS_STS)delete r.status;return r}if(t==='events'){let r={...o};if(!HAS_EVX){delete r.mode;delete r.link}if(!HAS_EVY){delete r.by;delete r.h2;delete r.teams;delete r.people;delete r.emails}return r}if(t==='meetings'&&!HAS_MIN){const {minutes,...r}=o;return r}return o};
- for(const t of [...TABLES,...(HAS_SUG?['suggestions']:[]),...(HAS_SHEETS?['sheet_rows']:[]),...(HAS_COLS?['sheet_cols']:[]),...(HAS_REP?['reports']:[]),...(HAS_PN?['pnotes']:[]),...(HAS_SPK?['speakers']:[]),...(HAS_DEF?['sheet_defs']:[])]){
+ const errs=[];const strip=(t,o)=>{if(t==='tasks'){const {c,...r}=o;if(!HAS_TBY)delete r.by;if(!HAS_ASG)delete r.asg;if(!HAS_NUM)delete r.num;if(!HAS_INT)delete r.internal;if(!HAS_STS)delete r.status;return r}if(t==='events'){let r={...o};if(!HAS_EVX){delete r.mode;delete r.link}if(!HAS_EVY){delete r.by;delete r.h2;delete r.teams;delete r.people;delete r.emails}if(!HAS_SER)delete r.series;return r}if(t==='meetings'&&!HAS_MIN){const {minutes,...r}=o;return r}return o};
+ for(const t of [...TABLES,...(HAS_SUG?['suggestions']:[]),...(HAS_SHEETS?['sheet_rows']:[]),...(HAS_COLS?['sheet_cols']:[]),...(HAS_REP?['reports']:[]),...(HAS_PN?['pnotes']:[]),...(HAS_SPK?['speakers']:[]),...(HAS_TDO?['team_items']:[]),...(HAS_DEF?['sheet_defs']:[])]){
   const old=new Map(last[t].map(o=>[o.id,JSON.stringify(strip(t,o))])),now=new Map(S[t].map(o=>[o.id,o]));
   const up=S[t].filter(o=>old.get(o.id)!==JSON.stringify(strip(t,o))).map(o=>strip(t,o));
   const del=[...old.keys()].filter(id=>!now.has(id));
@@ -1038,11 +1038,11 @@ function teamHubView(){
  if(!k||!T||!teamAccess(k))return header('Aree team','Area team')+BODY+`<div class="card pad"><div class="empty">Non hai accesso a quest'area. Chiedi al team lead o al superadmin.</div></div>`;
  const ts=S.tasks.filter(t=>t.team===k),open=ts.filter(t=>taskState(t).k!=='end'),t7=iso(new Date(TODAY.getTime()+7*864e5));
  const stat=`<div class="card stats"><div class="s"><b>${open.length}</b>Task da fare</div><div class="s"><b>${ts.filter(t=>taskState(t).k==='run').length}</b>In corso</div><div class="s"><b>${open.filter(t=>t.e<=t7).length}</b>In scadenza (7 giorni)</div><div class="s"><b>${ts.filter(t=>!t.own&&taskState(t).k!=='end').length}</b>Da assegnare</div><div class="s"><b>${S.users.filter(u=>u.team===k).length}</b>Persone</div></div>`;
- const sh=TEAM_SHEETS(k),tabs=[['dash','◫ Dashboard'],...(k==='SP'?[['spk','🗂 Schede speaker']]:[]),...sh.map(s=>[s,SHEETS[s].ic+' '+SHEETS[s].t])];
- if(teamTab!=='dash'&&!(teamTab==='spk'&&k==='SP')&&!sh.includes(teamTab))teamTab='dash';
+ const sh=TEAM_SHEETS(k),tabs=[['dash','◫ Dashboard'],...(k==='SP'?[['spk','🗂 Schede speaker']]:[]),['todo','✅ To-do e note'],...sh.map(s=>[s,SHEETS[s].ic+' '+SHEETS[s].t])];
+ if(teamTab!=='dash'&&teamTab!=='todo'&&!(teamTab==='spk'&&k==='SP')&&!sh.includes(teamTab))teamTab='dash';
  const btn=(can.create()?`<button class="btn" onclick="openTask(null,'${k}')">+ Nuova task</button>`:'')+(canGrant(k)?`<button class="btn ghost" onclick="go('admin')">Gestisci accessi</button>`:'')+((isSA()||isLead(k))?`<button class="btn ghost" onclick="meetOpen('${k}')">🔗 Link Meet</button>`:'');
  const head=`<div class="crumb">TEDxLerici HUB / Aree team</div><div class="head"><h1><span class="dot" style="width:12px;height:12px;background:${T.c};display:inline-block;margin-right:10px"></span>Team ${T.name}</h1><div style="display:flex;gap:8px">${btn}</div></div>`;
- return head+stat+`<div class="tabs">${tabs.map(([id,l])=>`<button class="${teamTab===id?'on':''}" onclick="setTeamTab('${id}')">${l}</button>`).join('')}<button class="tabadd" title="Aggiungi una sezione al team" onclick="openSection(null,'${k}')">+ Nuova sezione</button></div>`+BODY+(teamTab==='dash'?`<div style="margin-bottom:20px">${ganttCard(ts,{team:k,title:'Timeline del team '+T.name})}</div>`+teamDash(k,open):teamTab==='spk'?spkView():sheetView(teamTab))}
+ return head+stat+`<div class="tabs">${tabs.map(([id,l])=>`<button class="${teamTab===id?'on':''}" onclick="setTeamTab('${id}')">${l}</button>`).join('')}<button class="tabadd" title="Aggiungi una sezione al team" onclick="openSection(null,'${k}')">+ Nuova sezione</button></div>`+BODY+(teamTab==='dash'?`<div style="margin-bottom:20px">${ganttCard(ts,{team:k,title:'Timeline del team '+T.name})}</div>`+teamDash(k,open):teamTab==='spk'?spkView():teamTab==='todo'?todoView(k):sheetView(teamTab))}
 
 function teamDash(k,open){
  const T=TEAMS[k],list=[...open].sort((a,b)=>a.e.localeCompare(b.e)),sh=TEAM_SHEETS(k);
@@ -1060,6 +1060,29 @@ function teamDash(k,open){
   <div class="card pad"><h3>Persone</h3>${people.map(u=>`<div class="li">${av(u)}<div style="flex:1"><b>${esc(u.name)}</b><small>${ROLES[u.role].l}</small></div></div>`).join('')||'<div class="empty">Nessun membro nel team.</div>'}
    ${extra.length?`<p style="font-size:11px;letter-spacing:.1em;color:var(--muted);margin:12px 0 2px">CON ACCESSO CONCESSO</p>${extra.map(u=>`<div class="li">${av(u)}<div style="flex:1"><b>${esc(u.name)}</b><small>${u.team?TEAMS[u.team].name:'Senza team'}</small></div></div>`).join('')}`:''}</div>
   </div></div>`}
+
+/* ---------- TO-DO e NOTE del team ---------- */
+let tdoShowDone=false;
+const tdoOK=k=>teamAccess(k);
+function todoView(k){const T=TEAMS[k];
+ if(CLOUD&&!HAS_TDO)return `<div class="card pad"><div class="info">Per le to-do e le note dei team serve la migrazione SQL 015 (db/migrations).${isSA()?' Eseguila nel SQL Editor di Supabase.':' Chiedi al superadmin di eseguirla.'}</div></div>`;
+ const can_=tdoOK(k),its=S.team_items.filter(x=>x.team===k),dis=can_?'':'disabled';
+ const td=its.filter(x=>x.kind==='todo'),op=td.filter(x=>!x.done).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||a.id-b.id),dn=td.filter(x=>x.done).sort((a,b)=>b.id-a.id);
+ const nt=its.filter(x=>x.kind==='note').sort((a,b)=>b.id-a.id),ppl=cur=>S.users.filter(u=>u.role!=='guest'&&(u.team===k||(u.access||[]).includes(k)||u.id===cur));
+ const row=x=>`<div class="spkr ${x.done?'dn':''}"><div class="sp1"><input type="checkbox" ${x.done?'checked':''} ${dis} aria-label="Completata" onchange="tdoSet(${x.id},'done',this.checked)"><input class="spt" value="${esc(x.t)}" maxlength="200" ${can_?'':'readonly'} onchange="tdoSet(${x.id},'t',this.value)">${can_?`<button class="x-btn" title="Elimina" aria-label="Elimina" onclick="tdoDel(${x.id})">×</button>`:''}</div>
+  <div class="spm"><input type="date" class="spd" value="${esc(x.due||'')}" ${dis} aria-label="Scadenza" onchange="tdoSet(${x.id},'due',this.value)"><select class="spw" ${dis} aria-label="Responsabile" onchange="tdoSet(${x.id},'who',this.value)"><option value="">—</option>${ppl(x.who).map(u=>`<option value="${esc(u.id)}" ${x.who===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select></div></div>`;
+ return `<div class="spph"><div class="card pad"><div class="spphh"><b>To-do</b><span style="color:var(--muted)">${op.length} da fare</span></div>${op.map(row).join('')||'<div class="empty" style="padding:10px 0">Niente da fare.</div>'}
+  ${can_?`<div class="spka"><input id="tdn-${k}" maxlength="200" placeholder="+ Aggiungi una cosa da fare…" onkeydown="if(event.key==='Enter'){event.preventDefault();tdoAdd('${k}','todo')}"><button class="btn ghost sm" onclick="tdoAdd('${k}','todo')">Aggiungi</button></div>`:''}
+  ${dn.length?`<button class="x-btn" style="margin-top:12px;color:var(--info-c)" onclick="tdoShowDone=!tdoShowDone;render()">${tdoShowDone?'Nascondi':'Mostra'} completate (${dn.length})</button>${tdoShowDone?dn.map(row).join(''):''}`:''}</div>
+  <div class="card pad"><div class="spphh"><b>Note</b><span style="color:var(--muted)">${nt.length}</span></div>${nt.map(x=>{const a=x.by&&S.users.find(u=>u.id===x.by);return `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><textarea style="min-height:64px" maxlength="4000" ${dis} aria-label="Nota" onchange="tdoSet(${x.id},'t',this.value)">${esc(x.t)}</textarea><div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:4px"><span style="flex:1">${a?esc(a.name)+' · ':''}${x.d?fmt(x.d):''}</span>${can_?`<button class="x-btn" onclick="tdoDel(${x.id})">Elimina nota</button>`:''}</div></div>`}).join('')||'<div class="empty" style="padding:10px 0">Nessuna nota.</div>'}
+  ${can_?`<div style="margin-top:12px"><textarea id="tnn-${k}" maxlength="4000" style="min-height:64px" placeholder="Scrivi una nota per il team…"></textarea><button class="btn ghost sm" style="margin-top:8px" onclick="tdoAdd('${k}','note')">Aggiungi nota</button></div>`:''}</div></div>`}
+function tdoAdd(k,kind){if(!tdoOK(k))return;if(CLOUD&&!HAS_TDO)return alert('Serve la migrazione SQL 015 (cartella db/migrations).');
+ const e=document.getElementById((kind==='todo'?'tdn-':'tnn-')+k),v=e&&e.value.trim();if(!v)return;
+ S.team_items.push({id:nid(S.team_items),team:k,kind,t:v.slice(0,kind==='note'?4000:200),done:false,due:null,who:null,by:me.id,d:iso(TODAY)});save();render();
+ setTimeout(()=>{const n=document.getElementById((kind==='todo'?'tdn-':'tnn-')+k);if(n)n.focus()})}
+function tdoSet(id,f,v){const x=S.team_items.find(y=>y.id===id);if(!x||!tdoOK(x.team))return;
+ if(f==='t'){v=String(v).trim();if(!v){render();return alert('Il testo non può essere vuoto.')}x.t=v.slice(0,x.kind==='note'?4000:200)}else if(f==='done')x.done=!!v;else x[f]=v||null;save();render()}
+function tdoDel(id){const x=S.team_items.find(y=>y.id===id);if(!x||!tdoOK(x.team)||!confirm('Eliminare '+(x.kind==='note'?'la nota':'«'+x.t+'»')+'?'))return;S.team_items=S.team_items.filter(y=>y.id!==id);save();render()}
 
 /* ---------- SPEAKER: schede con punti preimpostati ---------- */
 const SPK_PH=[['contatto','Contatto'],['contenuti','Contenuti'],['prove','Prove'],['logistica','Logistica']];
@@ -1358,7 +1381,7 @@ function evChanges(o,e){const c=[],nm=k=>TEAMS[k]?TEAMS[k].name:k,tl=x=>evAll(x)
  if(pl(o)!==pl(e))c.push(`Persone dedicate: ${pl(o)} → ${pl(e)}`);
  if((o.desc||'')!==(e.desc||''))c.push('Descrizione aggiornata');return c}
 function collectEv(){const g=id=>document.getElementById(id),e=modal.e;if(!modal.edit)return;
- if(g('et'))e.t=g('et').value;if(g('ed'))e.d=g('ed').value;if(g('eh'))e.h=g('eh').value;if(g('eh2'))e.h2=g('eh2').value;if(g('ew'))e.where=g('ew').value;if(g('eds'))e.desc=g('eds').value;if(g('elk'))e.link=g('elk').value;
+ if(g('erp'))modal.rep=g('erp').value;if(g('ere'))modal.repEnd=g('ere').value;if(g('et'))e.t=g('et').value;if(g('ed'))e.d=g('ed').value;if(g('eh'))e.h=g('eh').value;if(g('eh2'))e.h2=g('eh2').value;if(g('ew'))e.where=g('ew').value;if(g('eds'))e.desc=g('eds').value;if(g('elk'))e.link=g('elk').value;
  if(g('evform')){const all=document.querySelectorAll('.etk'),ca=document.getElementById('etall');if(all.length)e.teams=ca&&ca.checked?[...ALLT]:[...document.querySelectorAll('.etk:checked')].map(i=>i.value);
   if(document.querySelector('.epu')||modal.ppl===false)e.people=modal.ppl?[...document.querySelectorAll('.epu:checked')].map(i=>i.value):[]}
  if(g('enot'))modal.notifyUpd=g('enot').checked}
@@ -1430,6 +1453,7 @@ function modalView0(){
   <div class="f"><label>Titolo evento</label><input id="et" value="${esc(e.t)}"></div>
   <div class="row2"><div class="f"><label>Data</label><input type="date" id="ed" value="${e.d}"></div><div></div></div>
   <div class="row2"><div class="f"><label>Orario inizio</label><input type="time" id="eh" value="${e.h}"></div><div class="f"><label>Orario fine</label><input type="time" id="eh2" value="${e.h2||''}"></div></div>
+  ${!e.id?(HAS_SER?`<div class="row2"><div class="f"><label>Ripetizione</label><select id="erp" onchange="collectEv();modal.rep=this.value;if(this.value&&!modal.repEnd)modal.repEnd=addM(modal.e.d,3);render()"><option value="">Non si ripete</option><option value="w" ${modal.rep==='w'?'selected':''}>Ogni settimana</option><option value="w2" ${modal.rep==='w2'?'selected':''}>Ogni 2 settimane</option><option value="m" ${modal.rep==='m'?'selected':''}>Ogni mese</option></select></div>${modal.rep?`<div class="f"><label>Ripeti fino al</label><input type="date" id="ere" value="${esc(modal.repEnd||'')}"></div>`:'<div></div>'}</div>`:(isSA()&&CLOUD?`<div class="info">Per gli eventi ricorrenti esegui prima la migrazione SQL 015 (db/migrations).</div>`:'')):(e.series?`<div class="info">↻ Evento ricorrente: fa parte di una serie di ${S.events.filter(x=>x.series===e.series).length} eventi.</div>`:'')}
   <div class="row2"><div class="f"><label>Modalità</label><select id="emd" onchange="collectEv();modal.e.mode=this.value;if(this.value==='online'&&!modal.e.link)modal.e.link=meetFor(modal.e);render()"><option value="presenza" ${e.mode!=='online'?'selected':''}>In presenza</option><option value="online" ${e.mode==='online'?'selected':''}>Online</option></select></div><div class="f"><label>Luogo${e.mode==='online'?' / piattaforma':''}</label><input id="ew" value="${esc(e.where)}"></div></div>
   ${e.mode==='online'?`<div class="f"><label>Link della call</label><input id="elk" type="url" placeholder="https://meet.google.com/…" value="${esc(e.link||'')}">${meetFor(e)&&e.link!==meetFor(e)?`<button class="x-btn" style="color:var(--info-c);margin-top:6px" onclick="collectEv();modal.e.link=meetFor(modal.e);render()">Usa il link Meet del team</button>`:''}</div>`:''}
   <div class="f"><label>Team coinvolti</label><div class="pick" style="max-height:none">
@@ -1442,7 +1466,7 @@ function modalView0(){
   <div class="f"><label>Descrizione</label><textarea id="eds">${esc(e.desc)}</textarea></div>
   </div>
   ${e.id?`<div id="enotw" style="${dirty?'':'display:none'}"><label style="display:flex;gap:8px;align-items:flex-start;font-size:13px"><input type="checkbox" id="enot" style="width:auto;margin-top:3px" ${modal.notifyUpd?'checked':''}><span>Avvisa di nuovo le persone coinvolte dell'aggiornamento via email.</span></label></div>`:`<p style="font-size:12.5px;color:var(--muted);margin-top:6px">✉️ Creando l'evento, la email con titolo, data, orario, luogo${e.mode==='online'?', link della call':''} e descrizione parte in automatico a tutte le persone coinvolte. Tu ricevi un promemoria.${CLOUD?'':' (In modalità demo non parte nessuna email.)'}</p>`}
-  <div class="actions">${e.id&&mine?`<button class="x-btn" style="margin-right:auto" onclick="if(confirm('Eliminare l\\'evento?')){S.events=S.events.filter(x=>x.id!==${e.id});save();closeM()}">Elimina</button>`:''}<button class="btn ghost" onclick="${e.id?'modal.edit=false;modal.e={...modal.orig};render()':'closeM()'}">Annulla</button><button class="btn" onclick="saveEvent()">Salva</button></div>`)}
+  <div class="actions">${e.id&&mine?`<button class="x-btn" style="margin-right:auto" onclick="delEvent(${e.id})">Elimina${e.series?'…':''}</button>`:''}<button class="btn ghost" onclick="${e.id?'modal.edit=false;modal.e={...modal.orig};render()':'closeM()'}">Annulla</button><button class="btn" onclick="saveEvent()">Salva</button></div>`)}
 
 
  if(modal.type==='report'){return mbg(`<h2>Nuova segnalazione</h2>
@@ -1616,13 +1640,21 @@ async function delComment(i){if(!confirm('Eliminare questo commento?'))return;co
  const o=S.tasks.find(x=>x.id===modal.t.id),c=o.c[i];if(!c||!can.delC(c))return;
  if(CLOUD){const r=await sb.rpc('delete_comment',{tid:o.id,idx:i,old_txt:c.x});if(r.error)return alert(r.error.message)}
  o.c.splice(i,1);const lt=CLOUD&&last.tasks.find(x=>x.id===o.id);if(lt)lt.c=clone(o.c);modal.t.c=o.c;modal.editC=null;if(!CLOUD)save();render()}
+const addM=(d,n)=>{const a=ld(d),y=a.getFullYear(),m=a.getMonth()+n,last=new Date(y,m+1,0).getDate();return iso(new Date(y,m,Math.min(a.getDate(),last)))};
+const repDates=(d,kind,end)=>{const out=[];let i=0,cur=d;while(cur<=end&&out.length<60){out.push(cur);i++;const a=ld(d);cur=kind==='m'?addM(d,i):iso(new Date(a.getFullYear(),a.getMonth(),a.getDate()+i*(kind==='w2'?14:7)))}return out};
+function delEvent(id){const e=S.events.find(x=>x.id===id);if(!e)return;
+ if(!e.series){if(confirm('Eliminare l\'evento?')){S.events=S.events.filter(x=>x.id!==id);save();closeM()}return}
+ const rest=S.events.filter(x=>x.series===e.series&&x.d>=e.d).length,all=S.events.filter(x=>x.series===e.series).length;
+ if(rest>1&&confirm('Evento ricorrente.\n\nOK = elimina questo e i successivi ('+rest+' eventi)\nAnnulla = scegli altro')){S.events=S.events.filter(x=>!(x.series===e.series&&x.d>=e.d));save();closeM();return}
+ if(all>1&&confirm('Eliminare TUTTA la serie ('+all+' eventi, anche quelli passati)?')){S.events=S.events.filter(x=>x.series!==e.series);save();closeM();return}
+ if(confirm('Eliminare solo questo evento?')){S.events=S.events.filter(x=>x.id!==id);save();closeM()}}
 function openEvent(id,d){let e;
  if(id){const o=S.events.find(x=>x.id===id);if(!o)return;e={...o,teams:[...(o.teams||[])],people:[...(o.people||[])],emails:[...(o.emails||[])]};
   if(!e.teams.length&&!e.people.length&&!e.emails.length)e.teams=e.team?[e.team]:[...ALLT];
   modal={type:'event',e,orig:{...e,teams:[...e.teams],people:[...e.people],emails:[...e.emails]},edit:false,sig:evSig(e),ppl:!!(e.people.length||e.emails.length),notifyUpd:false}}
  else{if(!can.event())return;const t=isSA()?[...ALLT]:[me.team].filter(Boolean);
   e={t:'',d:d||iso(TODAY),h:'18:30',h2:'19:30',where:'',mode:'presenza',link:'',team:t.length===1?t[0]:null,teams:t,people:[],emails:[],desc:''};
-  modal={type:'event',e,edit:true,sig:null,ppl:false}}
+  modal={type:'event',e,edit:true,sig:null,ppl:false,rep:'',repEnd:''}}
  render()}
 function saveEvent(){collectEv();const e=modal.e;e.t=(e.t||'').trim();if(!e.t)return alert('Inserisci un titolo');if(!e.d)return alert('Scegli la data');
  if(!e.h)return alert('Inserisci l\'orario di inizio');if(!e.h2||e.h2<=e.h)return alert('L\'orario di fine deve essere dopo quello di inizio.');
@@ -1635,7 +1667,16 @@ function saveEvent(){collectEv();const e=modal.e;e.t=(e.t||'').trim();if(!e.t)re
  if(!isNew){const dirty=evSig(e)!==modal.sig;if(dirty){changes=evChanges(modal.orig,e);notify=!!modal.notifyUpd||confirm('Hai modificato l\'evento.\n\nVuoi avvisare nuovamente le persone dell\'aggiornamento via email?')}}
  else e.by=me.id;
  const {orig,...clean}=e;
- if(e.id)S.events[S.events.findIndex(x=>x.id===e.id)]=clean;else{clean.id=nid(S.events);e.id=clean.id;S.events.push(clean)}save();closeM();if(notify)notifyEvent(clean,null,{update:!isNew,changes})}
+ if(isNew&&modal.rep&&HAS_SER){const end=modal.repEnd;if(!end||end<e.d)return alert('Scegli la data di fine della ripetizione (dopo la data dell\'evento).');
+  const ds=repDates(e.d,modal.rep,end);if(end>addM(e.d,12))return alert('La ripetizione può durare al massimo 12 mesi.');
+  if(ds.length>1){if(!confirm('Verranno creati '+ds.length+' eventi: dal '+fmt(ds[0])+' al '+fmt(ds[ds.length-1])+'.\nConfermi?'))return;
+   const sr='s'+Date.now().toString(36);let first=null;ds.forEach(d=>{const x={...clean,d,series:sr,id:nid(S.events)};S.events.push(x);if(!first)first=x});
+   save();closeM();if(notify)notifyEvent(first,null,{update:false,changes:[]});return}}
+ if(e.id){const i=S.events.findIndex(x=>x.id===e.id),oldE=S.events[i];S.events[i]=clean;
+  if(e.series&&evSig(e)!==modal.sig){const later=S.events.filter(x=>x.series===e.series&&x.d>e.d&&x.id!==e.id);
+   if(later.length&&confirm('Evento ricorrente: applicare le modifiche (titolo, orario, luogo, link, partecipanti, descrizione) anche ai '+later.length+' eventi successivi?\nOK = sì · Annulla = solo questo')){
+    later.forEach(x=>Object.assign(x,{t:e.t,h:e.h,h2:e.h2,where:e.where,mode:e.mode,link:e.link,desc:e.desc,team:e.team,teams:[...e.teams],people:[...e.people],emails:[...e.emails]}))}}}
+ else{clean.id=nid(S.events);e.id=clean.id;S.events.push(clean)}save();closeM();if(notify)notifyEvent(clean,null,{update:!isNew,changes})}
 async function uploadFile(){const f=uf.files[0],l=ul.value.trim();if(!f&&!l)return alert('Seleziona un file o inserisci un link');
  let url=l||null;
  if(f&&CLOUD){if(f.size>50e6)return alert('Massimo 50 MB per file.');

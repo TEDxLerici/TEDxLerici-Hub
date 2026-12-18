@@ -100,3 +100,10 @@ Dalla scheda «Schede speaker», il pulsante «⚙ Template punti» (superadmin 
 - Cliccando un avatar (liste, team, task) si apre la **scheda persona**: ruolo, team, email e telefono (con link per scrivere, chiamare, WhatsApp; nascosti agli ospiti), task aperte e prossimi eventi.
 - **Stato task manuale:** nelle righe (e nel modale) si può impostare Da iniziare / In corso / Completata, oppure lasciare «Automatico» (calcolato dalle date). Colonna `tasks.status`.
 - **Link Meet fisso per team:** il team lead (o il superadmin) lo imposta dal pulsante «🔗 Link Meet» nella pagina del team; viene proposto da solo negli eventi e nelle riunioni online. Serve `db/migrations/014_stato_task_e_link_meet.sql` (richiede la 006 e la 011).
+
+## Eventi ricorrenti e To-do/note di team (migrazione 015)
+
+Esegui `db/migrations/015_eventi_ricorrenti_e_todo_team.sql` nel SQL Editor di Supabase (richiede 003; la 014 va eseguita prima).
+
+- **Ricorrenza eventi**: nel modale evento "Ripetizione" (settimanale, ogni 2 settimane, mensile) + "Ripeti fino al" (max 12 mesi, max 60 occorrenze). Gli eventi della serie condividono `events.series`. Mensile: se il giorno non esiste nel mese si usa l'ultimo giorno. La mail parte solo per la prima occorrenza. Modificando/eliminando un evento di una serie viene chiesto se applicare a questo, ai successivi o a tutta la serie.
+- **To-do e note di team**: tab "✅ To-do e note" in ogni team (tabella `team_items`), visibile a chi ha accesso al team.
