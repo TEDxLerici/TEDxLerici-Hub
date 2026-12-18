@@ -390,6 +390,8 @@ table.rep tr.rdone td{background:rgba(34,163,95,.09)}table.rep tr.rdone td:first
 .spkr .spd{flex:1 1 0;min-width:0;padding:5px 6px;font-size:12px}.spkr .spw{flex:1 1 0;min-width:0;padding:5px 6px;font-size:12px}
 .spka{display:flex;gap:8px;margin-top:10px}.spka input{flex:1;min-width:0}
 @media(max-width:900px){.spk{grid-template-columns:minmax(0,1fr)}.spkli{flex-direction:row;overflow-x:auto;padding-bottom:4px}.spki{min-width:170px;width:auto;flex:none}.spph{grid-template-columns:minmax(0,1fr)}.spkh{align-items:flex-start}}
+.avl{cursor:pointer}.avl:hover{filter:brightness(.94)}.avl:focus-visible{outline:2px solid var(--info-c);outline-offset:2px}
+.stsel{border:0;border-radius:8px;padding:3px 6px;font-size:12px;font-weight:700;width:auto;height:auto;cursor:pointer}
 </style>
 </head>
 <body>
@@ -470,7 +472,7 @@ sheet_rows:[
 };
 const CLOUD=!!(CFG.url&&CFG.key&&window.supabase);
 const sb=CLOUD?supabase.createClient(CFG.url,CFG.key):null;
-let S, last=null, loading=CLOUD, bootErr='', HAS_ASG=true, HAS_NUM=true, HAS_MIN=true, HAS_SUG=true, HAS_PROF=true, HAS_SHEETS=true, HAS_ACC=true, HAS_COLS=true, HAS_EVX=true, HAS_EVY=true, HAS_TBY=true, HAS_REP=true, HAS_PN=true, HAS_INT=true, HAS_SPK=true, pnCat='commento', pnDraft='', HAS_DEF=true, HAS_SET=true;
+let S, last=null, loading=CLOUD, bootErr='', HAS_ASG=true, HAS_NUM=true, HAS_MIN=true, HAS_SUG=true, HAS_PROF=true, HAS_SHEETS=true, HAS_ACC=true, HAS_COLS=true, HAS_EVX=true, HAS_EVY=true, HAS_TBY=true, HAS_REP=true, HAS_PN=true, HAS_INT=true, HAS_SPK=true, HAS_STS=true, pnCat='commento', pnDraft='', HAS_DEF=true, HAS_SET=true;
 if(CLOUD)S={users:[],tasks:[],events:[],files:[],notes:[],pnotes:[],speakers:[],meetings:[],folders:[],suggestions:[],sheet_rows:[],sheet_cols:[],reports:[],sheet_defs:[],settings:{}};
 else{try{S=JSON.parse(localStorage.getItem('tedxl2'))}catch(e){} if(!S||!S.meetings)S=JSON.parse(JSON.stringify(seed));}
 if(!S.pnotes)S.pnotes=[];if(!S.speakers)S.speakers=[];
@@ -502,7 +504,7 @@ async function load(){
  HAS_COLS=!rco.error;S.sheet_cols=HAS_COLS?rco.data:[];S.sheet_cols.forEach(c=>c.o=c.o||[]);HAS_EVX=!rpr.error;HAS_EVY=!rey.error;HAS_TBY=!rtb.error;HAS_REP=!rrp.error;S.reports=HAS_REP?(rrp.data||[]):[];HAS_DEF=!rdf.error;S.sheet_defs=HAS_DEF?(rdf.data||[]):[];HAS_SPK=!!rsp&&!rsp.error;S.speakers=HAS_SPK?(rsp.data||[]):[];S.speakers.forEach(x=>{if(!Array.isArray(x.pts))x.pts=[]});HAS_PN=!!rpn&&!rpn.error;S.pnotes=HAS_PN?(rpn.data||[]):[];HAS_SET=!rst.error;S.settings={};if(HAS_SET)(rst.data||[]).forEach(x=>S.settings[x.k]=x.v);S.events.forEach(e=>{e.teams=e.teams||[];e.people=e.people||[];e.emails=e.emails||[]});
  HAS_SHEETS=!rsh.error;S.sheet_rows=HAS_SHEETS?rsh.data:[];
  tesOK=false;if(HAS_SHEETS){try{const t=await sb.rpc('tes_status');tesOK=t.data===true}catch(e){}}
- HAS_ASG=!S.tasks.length||'asg' in S.tasks[0];HAS_NUM=!S.tasks.length||'num' in S.tasks[0];HAS_INT=!S.tasks.length||'internal' in S.tasks[0];
+ HAS_ASG=!S.tasks.length||'asg' in S.tasks[0];HAS_NUM=!S.tasks.length||'num' in S.tasks[0];HAS_INT=!S.tasks.length||'internal' in S.tasks[0];HAS_STS=!S.tasks.length||'status' in S.tasks[0];
  HAS_MIN=!S.meetings.length||'minutes' in S.meetings[0];HAS_PROF=!S.users.length||'phone' in S.users[0];HAS_ACC=!S.users.length||'access' in S.users[0];
  S.users.forEach(u=>u.access=u.access||[]);S.sheet_rows.forEach(x=>x.d=x.d||{});
  S.tasks.forEach(t=>{t.c=t.c||[];t.asg=t.asg||[]});S.meetings.forEach(m=>{m.fixed=m.fixed||[];m.teams=m.teams||[];if(HAS_MIN)m.minutes=m.minutes||''});
@@ -521,7 +523,7 @@ async function boot(){
 let syncing=Promise.resolve();
 function sync(){syncing=syncing.then(doSync);return syncing}
 async function doSync(){
- const errs=[];const strip=(t,o)=>{if(t==='tasks'){const {c,...r}=o;if(!HAS_TBY)delete r.by;if(!HAS_ASG)delete r.asg;if(!HAS_NUM)delete r.num;if(!HAS_INT)delete r.internal;return r}if(t==='events'){let r={...o};if(!HAS_EVX){delete r.mode;delete r.link}if(!HAS_EVY){delete r.by;delete r.h2;delete r.teams;delete r.people;delete r.emails}return r}if(t==='meetings'&&!HAS_MIN){const {minutes,...r}=o;return r}return o};
+ const errs=[];const strip=(t,o)=>{if(t==='tasks'){const {c,...r}=o;if(!HAS_TBY)delete r.by;if(!HAS_ASG)delete r.asg;if(!HAS_NUM)delete r.num;if(!HAS_INT)delete r.internal;if(!HAS_STS)delete r.status;return r}if(t==='events'){let r={...o};if(!HAS_EVX){delete r.mode;delete r.link}if(!HAS_EVY){delete r.by;delete r.h2;delete r.teams;delete r.people;delete r.emails}return r}if(t==='meetings'&&!HAS_MIN){const {minutes,...r}=o;return r}return o};
  for(const t of [...TABLES,...(HAS_SUG?['suggestions']:[]),...(HAS_SHEETS?['sheet_rows']:[]),...(HAS_COLS?['sheet_cols']:[]),...(HAS_REP?['reports']:[]),...(HAS_PN?['pnotes']:[]),...(HAS_SPK?['speakers']:[]),...(HAS_DEF?['sheet_defs']:[])]){
   const old=new Map(last[t].map(o=>[o.id,JSON.stringify(strip(t,o))])),now=new Map(S[t].map(o=>[o.id,o]));
   const up=S[t].filter(o=>old.get(o.id)!==JSON.stringify(strip(t,o))).map(o=>strip(t,o));
@@ -586,9 +588,10 @@ const can={
  suggest:()=>me.role!=='guest',
  access:()=>isSA()||me.role==='lead',
  accept:g=>isSA()||(!!g.team&&isLead(g.team))};
+const avA=u=>u.id?` avl" role="button" tabindex="0" aria-label="Scheda di ${esc(u.name||'')}" onclick="event.stopPropagation();personOpen('${esc(u.id)}')" onkeydown="if(event.key==='Enter'){event.stopPropagation();personOpen('${esc(u.id)}')}`:'';
 const av=(u,team,cls='')=>{const T=TEAMS[team||u.team]||{c:'#777',bg:'#77777724'};
  const ph=typeof u.photo==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u.photo);
- return ph?`<div class="av ${cls}" style="background:url('${u.photo}') center/cover;box-shadow:0 0 0 1.5px ${T.c}"></div>`:`<div class="av ${cls}" style="background:${T.bg};color:${T.c}">${esc(u.ini||ini(u.name||'?'))}</div>`};
+ return ph?`<div class="av ${cls}${avA(u)}" style="background:url('${u.photo}') center/cover;box-shadow:0 0 0 1.5px ${T.c}"></div>`:`<div class="av ${cls}${avA(u)}" style="background:${T.bg};color:${T.c}">${esc(u.ini||ini(u.name||'?'))}</div>`};
 const roleTag=r=>`<span class="role" style="background:${ROLES[r].bg};color:${ROLES[r].c}">${ROLES[r].l}</span>`;
 const ALLT=Object.keys(TEAMS);
 const evTeams=e=>e.teams&&e.teams.length?e.teams:((e.people&&e.people.length)||(e.emails&&e.emails.length)?[]:(e.team?[e.team]:ALLT));
@@ -598,9 +601,15 @@ const canEditEv=e=>!e.id?can.event():(e.by?e.by===me.id:(HAS_EVY?isSA():can.even
 const validMail=m=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(m).trim());
 const teamsChips=e=>evAll(e)?teamChip(null):evTeams(e).length?evTeams(e).map(teamChip).join(' '):'<span class="chip" style="background:var(--soft);color:var(--ink2)">Solo persone dedicate</span>';
 const teamChip=k=>k?`<span class="chip" style="background:${TEAMS[k].bg};color:${TEAMS[k].c}"><span class="dot" style="background:${TEAMS[k].c}"></span>${TEAMS[k].name}</span>`:`<span class="chip" style="background:var(--soft);color:var(--ink2)">Tutta la crew</span>`;
+const teamMeet=k=>k?((S.settings||{})['meet_'+k]||''):'';
+const meetFor=e=>{const ks=[...evTeams(e),me.team].filter(Boolean);for(const k of ks){const l=teamMeet(k);if(l)return l}return ''};
 const inbox=()=>S.tasks.filter(t=>!t.own&&(isSA()||isLead(t.team))).length;
 /* stato derivato dalle date (nessuna percentuale) */
-const taskState=t=>{const n=iso(TODAY);return t.e<n?{k:'end',l:'Terminata',c:'#8a8a94',bg:'#8a8a9424'}:t.s>n?{k:'soon',l:'Da iniziare',c:'#3b82f6',bg:'#3b82f624'}:{k:'run',l:'In corso',c:'#1f9d6b',bg:'#1f9d6b24'}};
+const taskState=t=>{const n=iso(TODAY);if(t.status==='done')return {k:'end',l:'Completata',c:'#1f7a5c',bg:'#1f7a5c24',m:1};if(t.status==='run')return {k:'run',l:'In corso',c:'#1f9d6b',bg:'#1f9d6b24',m:1};if(t.status==='todo')return {k:'soon',l:'Da iniziare',c:'#3b82f6',bg:'#3b82f624',m:1};return t.e<n?{k:'end',l:'Terminata',c:'#8a8a94',bg:'#8a8a9424'}:t.s>n?{k:'soon',l:'Da iniziare',c:'#3b82f6',bg:'#3b82f624'}:{k:'run',l:'In corso',c:'#1f9d6b',bg:'#1f9d6b24'}};
+const STS=[['','Automatico (da date)'],['todo','Da iniziare'],['run','In corso'],['done','Completata']];
+const stCtl=t=>{if(!HAS_STS||!canEditTask(t))return stChip(t);const s=taskState(t);
+ return `<select class="stsel" aria-label="Stato della task" title="Cambia stato" style="background:${s.bg};color:${s.c}" onclick="event.stopPropagation()" onchange="setStatus(${t.id},this.value)">${STS.map(([v,l])=>`<option value="${v}" ${(t.status||'')===v?'selected':''}>${v?l:'Auto · '+s.l}</option>`).join('')}</select>`};
+function setStatus(id,v){const t=S.tasks.find(x=>x.id===id);if(!t||!canEditTask(t))return;t.status=v||null;save();render()}
 const stChip=t=>{const s=taskState(t);return `<span class="chip" style="background:${s.bg};color:${s.c}">${s.l}</span>`};
 /* owner o una delle altre persone coinvolte */
 const isMine=t=>t.own===me.id||(t.asg||[]).includes(me.id);
@@ -709,7 +718,7 @@ function taskRow(t){const T=TEAMS[t.team],co=(t.asg||[]).filter(id=>S.users.some
  return `<div class="row" style="border-left-color:${T.c}" onclick="openTask(${t.id})">
  <div class="tt"><b>${esc(t.t)}</b><small>${intChip(t)}${T.name}${t.req?` · richiesta da ${TEAMS[t.req].name}`:''} · ${fmt(t.s)} — ${fmt(t.e)} · ${days(t)} g</small></div>
  <div class="ownc">${ownerOf(t)}${co.length?`<span class="dur" title="${esc(co.map(id=>U(id).name).join(', '))}">+${co.length} ${co.length>1?'persone':'persona'}</span>`:''}</div>
- ${stChip(t)}<span class="dur">💬${t.c.length||''}</span>${delBtn(t)}</div>`}
+ ${stCtl(t)}<span class="dur">💬${t.c.length||''}</span>${delBtn(t)}</div>`}
 /* riga compatta della timeline: ID, titolo, owner e durata sempre dentro la colonna */
 function ganttRow(t){const T=TEAMS[t.team],co=(t.asg||[]).length,st=taskState(t);
  return `<div class="row" style="border-left-color:${T.c}" onclick="openTask(${t.id})">
@@ -1031,7 +1040,7 @@ function teamHubView(){
  const stat=`<div class="card stats"><div class="s"><b>${open.length}</b>Task da fare</div><div class="s"><b>${ts.filter(t=>taskState(t).k==='run').length}</b>In corso</div><div class="s"><b>${open.filter(t=>t.e<=t7).length}</b>In scadenza (7 giorni)</div><div class="s"><b>${ts.filter(t=>!t.own&&taskState(t).k!=='end').length}</b>Da assegnare</div><div class="s"><b>${S.users.filter(u=>u.team===k).length}</b>Persone</div></div>`;
  const sh=TEAM_SHEETS(k),tabs=[['dash','◫ Dashboard'],...(k==='SP'?[['spk','🗂 Schede speaker']]:[]),...sh.map(s=>[s,SHEETS[s].ic+' '+SHEETS[s].t])];
  if(teamTab!=='dash'&&!(teamTab==='spk'&&k==='SP')&&!sh.includes(teamTab))teamTab='dash';
- const btn=(can.create()?`<button class="btn" onclick="openTask(null,'${k}')">+ Nuova task</button>`:'')+(canGrant(k)?`<button class="btn ghost" onclick="go('admin')">Gestisci accessi</button>`:'');
+ const btn=(can.create()?`<button class="btn" onclick="openTask(null,'${k}')">+ Nuova task</button>`:'')+(canGrant(k)?`<button class="btn ghost" onclick="go('admin')">Gestisci accessi</button>`:'')+((isSA()||isLead(k))?`<button class="btn ghost" onclick="meetOpen('${k}')">🔗 Link Meet</button>`:'');
  const head=`<div class="crumb">TEDxLerici HUB / Aree team</div><div class="head"><h1><span class="dot" style="width:12px;height:12px;background:${T.c};display:inline-block;margin-right:10px"></span>Team ${T.name}</h1><div style="display:flex;gap:8px">${btn}</div></div>`;
  return head+stat+`<div class="tabs">${tabs.map(([id,l])=>`<button class="${teamTab===id?'on':''}" onclick="setTeamTab('${id}')">${l}</button>`).join('')}<button class="tabadd" title="Aggiungi una sezione al team" onclick="openSection(null,'${k}')">+ Nuova sezione</button></div>`+BODY+(teamTab==='dash'?`<div style="margin-bottom:20px">${ganttCard(ts,{team:k,title:'Timeline del team '+T.name})}</div>`+teamDash(k,open):teamTab==='spk'?spkView():sheetView(teamTab))}
 
@@ -1392,6 +1401,7 @@ function modalView0(){
   ${ext?`<div class="info">Stai creando una richiesta per un altro team: arriverà nella casella “Da assegnare” di ${TEAMS[t.team].name}, il cui team lead la assegnerà a una persona.</div>`:''}
   ${ext?'':!HAS_ASG?(isSA()&&CLOUD?`<div class="info">Per assegnare una task a più persone esegui prima la migrazione SQL nella cartella db/migrations.</div>`:''):`<div class="f"><label>Altre persone coinvolte <span style="font-weight:400">(oltre all'owner)</span></label><div class="pick" id="fasgbox">${others.map(u=>`<label><input type="checkbox" class="fasg" value="${esc(u.id)}" ${(t.asg||[]).includes(u.id)?'checked':''} ${ed?'':'disabled'}>${esc(u.name)}${u.team?' · '+TEAMS[u.team].name:''}</label>`).join('')||'<span style="color:var(--muted);font-size:13px;padding:6px 0;display:block">Nessun altro utente.</span>'}</div></div>`}
   <div class="row2"><div class="f"><label>Inizio</label><input type="date" id="fs" value="${t.s}" ${ed?'':'disabled'}></div><div class="f"><label>Scadenza</label><input type="date" id="fe" value="${t.e}" ${ed?'':'disabled'}></div></div>
+  ${HAS_STS?`<div class="f"><label>Stato</label><select id="fst" ${ed?'':'disabled'}>${STS.map(([v,l])=>`<option value="${v}" ${(t.status||'')===v?'selected':''}>${v?l:'Automatico: in base alle date ('+taskState({...t,status:null}).l+')'}</option>`).join('')}</select></div>`:(isSA()&&CLOUD?`<div class="info">Per lo stato manuale delle task esegui prima la migrazione SQL 014 (db/migrations).</div>`:'')}
   <div class="f"><label>Dipende da</label><select id="fdep" ${ed?'':'disabled'}><option value="">Nessuna</option>${[...S.tasks].filter(x=>x.id!==t.id&&seeTask(x)).sort((a,b)=>a.s.localeCompare(b.s)).map(x=>`<option value="${x.id}" ${t.dep===x.id?'selected':''}>${esc(x.t)} · ${TEAMS[x.team].name} · ${fmt(x.s)}</option>`).join('')}</select>${(()=>{const dn=t.id?S.tasks.filter(x=>x.dep===t.id&&seeTask(x)):[];return dn.length?`<small style="color:var(--muted);display:block;margin-top:6px">Sblocca: ${dn.map(x=>esc(x.t)).join(', ')}</small>`:''})()}</div>
   ${!isNew?`<h3 style="margin:18px 0 10px">Commenti</h3>${t.c.map((c,i)=>commentHtml(c,i)).join('')||'<p style="color:var(--muted);font-size:13px;margin-bottom:8px">Nessun commento.</p>'}
   ${can.comment()?`<div style="display:flex;gap:8px"><input id="fc" placeholder="Scrivi un commento..." value="${esc(modal.draft||'')}"><button class="btn ghost sm" onclick="addComment()">Invia</button></div>`:''}`:''}
@@ -1420,8 +1430,8 @@ function modalView0(){
   <div class="f"><label>Titolo evento</label><input id="et" value="${esc(e.t)}"></div>
   <div class="row2"><div class="f"><label>Data</label><input type="date" id="ed" value="${e.d}"></div><div></div></div>
   <div class="row2"><div class="f"><label>Orario inizio</label><input type="time" id="eh" value="${e.h}"></div><div class="f"><label>Orario fine</label><input type="time" id="eh2" value="${e.h2||''}"></div></div>
-  <div class="row2"><div class="f"><label>Modalità</label><select id="emd" onchange="collectEv();modal.e.mode=this.value;render()"><option value="presenza" ${e.mode!=='online'?'selected':''}>In presenza</option><option value="online" ${e.mode==='online'?'selected':''}>Online</option></select></div><div class="f"><label>Luogo${e.mode==='online'?' / piattaforma':''}</label><input id="ew" value="${esc(e.where)}"></div></div>
-  ${e.mode==='online'?`<div class="f"><label>Link della call</label><input id="elk" type="url" placeholder="https://meet.google.com/…" value="${esc(e.link||'')}"></div>`:''}
+  <div class="row2"><div class="f"><label>Modalità</label><select id="emd" onchange="collectEv();modal.e.mode=this.value;if(this.value==='online'&&!modal.e.link)modal.e.link=meetFor(modal.e);render()"><option value="presenza" ${e.mode!=='online'?'selected':''}>In presenza</option><option value="online" ${e.mode==='online'?'selected':''}>Online</option></select></div><div class="f"><label>Luogo${e.mode==='online'?' / piattaforma':''}</label><input id="ew" value="${esc(e.where)}"></div></div>
+  ${e.mode==='online'?`<div class="f"><label>Link della call</label><input id="elk" type="url" placeholder="https://meet.google.com/…" value="${esc(e.link||'')}">${meetFor(e)&&e.link!==meetFor(e)?`<button class="x-btn" style="color:var(--info-c);margin-top:6px" onclick="collectEv();modal.e.link=meetFor(modal.e);render()">Usa il link Meet del team</button>`:''}</div>`:''}
   <div class="f"><label>Team coinvolti</label><div class="pick" style="max-height:none">
    <label><input type="checkbox" id="etall" ${crew?'checked':''} onchange="evTeamPick('ALL')"><b>Tutta la crew</b> <span style="color:var(--muted);font-size:12px">(i 4 team)</span></label>
    ${allowed.map(k=>`<label><input type="checkbox" class="etk" value="${k}" ${!crew&&(e.teams||[]).includes(k)?'checked':''} onchange="document.getElementById('etall').checked=false;collectEv();render()">${TEAMS[k].name}</label>`).join('')}</div></div>
@@ -1453,6 +1463,19 @@ function modalView0(){
   <p class="hint" style="margin:0 0 12px">Sono i punti che ogni nuova scheda speaker riceve alla creazione. Le schede già create non cambiano; per aggiungervi i punti nuovi usa «Aggiungi i punti mancanti del template» nella scheda.</p>
   ${SPK_PH.map(([ph,l])=>`<div class="f"><label>${esc(l)}</label>${modal.tp.map((x,i)=>x.ph!==ph?'':`<div class="spka" style="margin-bottom:6px"><input value="${esc(x.t)}" maxlength="200" aria-label="Punto" onchange="modal.tp[${i}].t=this.value"><button class="x-btn" title="Su" aria-label="Sposta su" onclick="tplMove(${i},-1)">↑</button><button class="x-btn" title="Giù" aria-label="Sposta giù" onclick="tplMove(${i},1)">↓</button><button class="x-btn" title="Elimina punto" aria-label="Elimina punto" onclick="tplDel(${i})">×</button></div>`).join('')}<div class="spka"><input id="tpn-${ph}" maxlength="200" placeholder="+ Aggiungi punto a ${esc(l)}…" onkeydown="if(event.key==='Enter'){event.preventDefault();tplAdd('${ph}')}"><button class="btn ghost sm" onclick="tplAdd('${ph}')">Aggiungi</button></div></div>`).join('')}
   <div class="actions"><button class="x-btn" style="margin-right:auto" onclick="tplReset()">Ripristina predefinito</button><button class="btn ghost" onclick="closeM()">Annulla</button><button class="btn" onclick="tplSave()">Salva template</button></div>`)}
+ if(modal.type==='person'){const u=S.users.find(x=>x.id===modal.id);if(!u){modal=null;return ''}
+  const guest=me.role==='guest',todayS=iso(TODAY),mail=!guest&&u.email,ph=!guest&&HAS_PROF&&u.phone;
+  const tk=VT().filter(t=>(t.own===u.id||(t.asg||[]).includes(u.id))&&taskState(t).k!=='end').sort((a,b)=>a.e.localeCompare(b.e));
+  const evs=S.events.filter(e=>e.d>=todayS&&((e.people||[]).includes(u.id)||(u.team&&!evAll(e)&&evTeams(e).includes(u.team)))).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h)).slice(0,3);
+  const dg=ph?String(u.phone).replace(/[^\d+]/g,''):'',wa=dg?(dg.startsWith('+')?dg.slice(1):dg.startsWith('00')?dg.slice(2):/^3\d{8,9}$/.test(dg)?'39'+dg:dg):'';
+  return mbg(`<h2>Scheda persona</h2>
+  <div style="display:flex;align-items:center;gap:16px;margin-bottom:14px">${av(u,u.team,'big')}<div style="min-width:0"><div style="font-size:20px;font-weight:700">${esc(u.name)}</div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${roleTag(u.role)}${u.team?teamChip(u.team):''}</div></div></div>
+  <div class="f"><label>Contatti</label>${mail||ph?`<div style="display:flex;flex-direction:column;gap:6px;font-size:14px">${mail?`<div>✉️ <a href="mailto:${esc(u.email)}">${esc(u.email)}</a></div>`:''}${ph?`<div>📞 <a href="tel:${esc(u.phone)}">${esc(u.phone)}</a>${wa?` · <a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div>`:''}</div>`:`<div style="color:var(--muted);font-size:13px">${guest?'I contatti non sono visibili agli ospiti.':'Nessun contatto inserito.'}</div>`}</div>
+  <div class="f"><label>Task aperte (${tk.length})</label>${tk.slice(0,6).map(t=>`<div class="li" style="cursor:pointer" onclick="openTask(${t.id})"><span class="dot" style="background:${TEAMS[t.team].c}"></span><div style="flex:1;min-width:0"><b style="font-size:13px">${esc(t.t)}</b><small>${TEAMS[t.team].name} · scade ${fmt(t.e)}</small></div>${stChip(t)}</div>`).join('')||'<div style="color:var(--muted);font-size:13px">Nessuna task aperta.</div>'}${tk.length>6?`<div style="color:var(--muted);font-size:12px;margin-top:4px">e altre ${tk.length-6}…</div>`:''}</div>
+  ${evs.length?`<div class="f"><label>Prossimi eventi</label>${evs.map(e=>`<div class="li"><div style="flex:1"><b style="font-size:13px">${esc(e.t)}</b><small>${fmt(e.d)} · ${esc(evRange(e))}${e.where?' · '+esc(e.where):''}</small></div></div>`).join('')}</div>`:''}
+  <div class="actions">${mail?`<a class="btn ghost" href="mailto:${esc(u.email)}">Scrivi una email</a>`:''}<button class="btn" onclick="closeM()">Chiudi</button></div>`)}
+ if(modal.type==='meet'){const T=TEAMS[modal.k];
+  return mbg(`<h2>Link Meet · ${esc(T.name)}</h2><p class="hint" style="margin:0 0 12px">È il link della stanza fissa del team: viene proposto da solo quando crei un evento o una riunione online.</p><div class="f"><label>Link della call</label><input id="mtl" type="url" placeholder="https://meet.google.com/abc-defg-hij" value="${esc(teamMeet(modal.k))}" onkeydown="if(event.key==='Enter'){event.preventDefault();meetSave()}"></div><div class="actions"><button class="btn ghost" onclick="closeM()">Annulla</button><button class="btn" onclick="meetSave()">Salva</button></div>`)}
  if(modal.type==='speaker'){const s=modal.s,isNew=!s.id,ppl=spkPeople(s.owner);
   return mbg(`<h2>${isNew?'Nuovo speaker':'Modifica speaker'}</h2>
   <div class="f"><label>Nome e cognome</label><input id="spnm" maxlength="80" value="${esc(s.name)}" placeholder="Es. Marta Bellandi" onkeydown="if(event.key==='Enter'){event.preventDefault();spkSave()}"></div>
@@ -1526,7 +1549,7 @@ function modalView0(){
  if(modal.type==='meeting')return mbg(`<h2>Nuovo meeting</h2>
   <div class="f"><label>Titolo</label><input id="mt"></div>
   <div class="row2"><div class="f"><label>Data</label><input type="date" id="md" value="${iso(TODAY)}"></div><div class="f"><label>Ora</label><input type="time" id="mh" value="18:30"></div></div>
-  <div class="row2"><div class="f"><label>Modalità</label><select id="mmd" onchange="document.getElementById('mlkw').style.display=this.value==='online'?'':'none'"><option value="presenza">In presenza</option><option value="online">Online</option></select></div><div class="f"><label>Luogo / piattaforma</label><input id="mw"></div></div>
+  <div class="row2"><div class="f"><label>Modalità</label><select id="mmd" onchange="document.getElementById('mlkw').style.display=this.value==='online'?'':'none';if(this.value==='online'&&!mlk.value)mlk.value=teamMeet(me.team)||''"><option value="presenza">In presenza</option><option value="online">Online</option></select></div><div class="f"><label>Luogo / piattaforma</label><input id="mw"></div></div>
   <div class="f" id="mlkw" style="display:none"><label>Link della call</label><input id="mlk" type="url" placeholder="https://meet.google.com/…"></div>
   <div class="f"><label>Team partecipanti</label>${Object.entries(TEAMS).map(([k,T])=>`<label style="display:inline-flex;gap:6px;margin-right:14px;align-items:center"><input type="checkbox" class="mtm" value="${k}" style="width:auto" ${isSA()||k===me.team?'checked':''}>${T.name}</label>`).join('')}</div>
   <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:10px"><input type="checkbox" id="mnot" style="width:auto" checked> Invia una email ai team partecipanti${CLOUD?'':' (in demo non parte)'}</label>
@@ -1547,14 +1570,20 @@ function modalView0(){
 
 /* ================= AZIONI ================= */
 function go(v){view=v;rv=null;q='';moreOpen=false;render()}
-function closeM(){modal=null;render()}
+function closeM(){if(modal&&modal.type==='person'&&modal.prev){modal=modal.prev;render();return}modal=null;render()}
+function personOpen(id){if(!S.users.some(x=>x.id===id))return;modal={type:'person',id,prev:modal?(modal.type==='person'?modal.prev:modal):null};render()}
+function meetOpen(k){if(!(isSA()||isLead(k)))return;modal={type:'meet',k};render();setTimeout(()=>{const e=document.getElementById('mtl');if(e)e.focus()})}
+async function meetSave(){const k=modal.k;if(!(isSA()||isLead(k)))return;const v=document.getElementById('mtl').value.trim();
+ if(v&&!/^https:\/\/\S+$/i.test(v))return alert('Inserisci un link che inizi con https:// (es. https://meet.google.com/abc-defg-hij).');
+ if(CLOUD){if(!HAS_SET)return alert('Serve la migrazione SQL 006 (cartella db/migrations).');const r=await sb.from('hub_settings').upsert({k:'meet_'+k,v});if(r.error)return alert(r.error.message+'\n\nSe i permessi non bastano esegui la migrazione 014 (db/migrations).')}
+ S.settings=S.settings||{};S.settings['meet_'+k]=v;if(!CLOUD)save();closeM()}
 const canEditTask=t=>!t.id||isSA()||isLead(t.team)||(HAS_TBY&&t.by?t.by===me.id:can.edit(t))||(!t.own&&can.assign(t));
 function openTask(id,team){if(Date.now()-rsSuppress<350)return;if(!id&&!can.create())return;
  const t=id?JSON.parse(JSON.stringify(S.tasks.find(x=>x.id===id))):{t:'',team:team||me.team||'MK',req:null,internal:!!team&&HAS_INT,own:me.role==='member'&&(!team||team===me.team)?me.id:null,s:iso(TODAY),e:iso(new Date(TODAY.getTime()+14*864e5)),p:0,dep:null,asg:[],c:[]};
  modal={type:'task',t,edit:!id};render()}
 function setTheme(t){if(modal&&modal.type==='settings')setsCollect();theme=t==='dark'?'dark':'light';try{localStorage.setItem('tedx_theme',theme)}catch(e){}document.documentElement.dataset.theme=theme;themeColor();render()}
 function collect(){const t=modal.t,g=id=>document.getElementById(id);
- if(g('ft'))t.t=g('ft').value;if(g('fown'))t.own=g('fown').value||null;if(g('fs'))t.s=g('fs').value;if(g('fe'))t.e=g('fe').value;if(g('fdep'))t.dep=g('fdep').value?+g('fdep').value:null;if(g('fasgbox'))t.asg=[...document.querySelectorAll('.fasg:checked')].map(i=>i.value).filter(v=>v!==t.own);if(g('fc'))modal.draft=g('fc').value;if(g('fpub'))t.internal=!g('fpub').checked}
+ if(g('ft'))t.t=g('ft').value;if(g('fown'))t.own=g('fown').value||null;if(g('fs'))t.s=g('fs').value;if(g('fe'))t.e=g('fe').value;if(g('fdep'))t.dep=g('fdep').value?+g('fdep').value:null;if(g('fst'))t.status=g('fst').value||null;if(g('fasgbox'))t.asg=[...document.querySelectorAll('.fasg:checked')].map(i=>i.value).filter(v=>v!==t.own);if(g('fc'))modal.draft=g('fc').value;if(g('fpub'))t.internal=!g('fpub').checked}
 function saveTask(){collect();const t=modal.t;if(!t.t.trim())return alert('Inserisci un titolo');if(t.e<t.s)return alert('La scadenza precede l\'inizio');
  if(!t.id&&me.team&&t.team!==me.team){t.req=me.team;t.own=null;t.asg=[];t.internal=false}
  if(!HAS_INT)t.internal=false
