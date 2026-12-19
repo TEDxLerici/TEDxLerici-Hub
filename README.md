@@ -95,3 +95,8 @@ Nel team Speaker c'è la scheda «🗂 Schede speaker»: elenco a sinistra, sche
 
 ### Template punti speaker modificabile (migrazione 013)
 Dalla scheda «Schede speaker», il pulsante «⚙ Template punti» (superadmin e team lead Speaker) permette di rinominare, riordinare, eliminare e aggiungere i punti che ricevono le nuove schede, o di ripristinare quello predefinito. Le schede esistenti non cambiano (usa «Aggiungi i punti mancanti del template»). Serve `db/migrations/013_template_speaker.sql` (richiede la 011).
+
+### Card utente, stato task, link Meet per team (migrazione 014)
+- Cliccando un avatar (liste, team, task) si apre la **scheda persona**: ruolo, team, email e telefono (con link per scrivere, chiamare, WhatsApp; nascosti agli ospiti), task aperte e prossimi eventi.
+- **Stato task manuale:** nelle righe (e nel modale) si può impostare Da iniziare / In corso / Completata, oppure lasciare «Automatico» (calcolato dalle date). Colonna `tasks.status`.
+- **Link Meet fisso per team:** il team lead (o il superadmin) lo imposta dal pulsante «🔗 Link Meet» nella pagina del team; viene proposto da solo negli eventi e nelle riunioni online. Serve `db/migrations/014_stato_task_e_link_meet.sql` (richiede la 006 e la 011).
