@@ -107,3 +107,10 @@ Esegui `db/migrations/015_eventi_ricorrenti_e_todo_team.sql` nel SQL Editor di S
 
 - **Ricorrenza eventi**: nel modale evento "Ripetizione" (settimanale, ogni 2 settimane, mensile) + "Ripeti fino al" (max 12 mesi, max 60 occorrenze). Gli eventi della serie condividono `events.series`. Mensile: se il giorno non esiste nel mese si usa l'ultimo giorno. La mail parte solo per la prima occorrenza. Modificando/eliminando un evento di una serie viene chiesto se applicare a questo, ai successivi o a tutta la serie.
 - **To-do e note di team**: tab "✅ To-do e note" in ogni team (tabella `team_items`), visibile a chi ha accesso al team.
+
+## Organigramma, scheda persona e filtri
+
+- **Organigramma** (voce "Organigramma" nel menu): Superadmin → Team lead → Membri → Ospiti. Un team lead può rimuovere dal team solo i membri, non altri team lead; il superadmin può tutto.
+- **Scheda persona**: contatti, ruolo/responsabilità, "Risponde a" e tipi di accesso (area del team, accessi aggiuntivi, sola lettura per gli ospiti). Non mostra più task ed eventi.
+- **Filtri**: il filtro per team della Timeline è ora nella schermata principale (chip sopra il diagramma). La colonna laterale resta solo per la navigazione delle aree/cartelle dei team.
+- Nessuna migrazione SQL richiesta.

@@ -35,6 +35,8 @@ aside{width:240px;background:var(--card);border-right:1px solid var(--line);padd
 .nav .badge,.mnav .badge{margin-left:auto;background:var(--red);color:#fff;font-size:10px;border-radius:10px;padding:1px 7px}
 .navsec{font-size:10px;letter-spacing:.14em;color:var(--muted);margin:14px 12px 6px}
 .sec{font-size:10px;letter-spacing:.14em;color:var(--muted);margin:16px 6px 8px;display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:16px}
+.org .orgtop{max-width:460px;margin:0 auto}.orgline{width:2px;height:22px;background:var(--line);margin:0 auto}.orgl{display:flex;align-items:baseline;gap:8px;margin:10px 0 2px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}.orgl span{background:var(--line);border-radius:50%;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;font-size:10px}.orgl b{color:var(--ink2);font-weight:700}.orgl small{letter-spacing:0;text-transform:none;font-size:12px}
+.tfbar{padding:10px 16px 0;margin:0}.tfbar .fl{font-size:10px;letter-spacing:.12em;color:var(--muted);margin-right:4px}.tfbar .tfc{display:inline-flex;align-items:center;gap:7px}.tfbar .tfc:not(.on){opacity:.55}.tfbar .n{opacity:.7;font-size:12px}
 .tf label{display:flex;align-items:center;gap:10px;padding:6px;cursor:pointer}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
 .tf .n{margin-left:auto;color:var(--muted);font-size:12px}
@@ -588,6 +590,16 @@ const can={
  suggest:()=>me.role!=='guest',
  access:()=>isSA()||me.role==='lead',
  accept:g=>isSA()||(!!g.team&&isLead(g.team))};
+/* organigramma: Superadmin > Team lead > Membro > Ospite */
+const ORG=['superadmin','lead','member','guest'];
+function personAccess(u){const out=[];
+ if(u.role==='superadmin')return [['🛡','Accesso completo','Vede e modifica tutto: task, eventi, file, team, utenti e ruoli.']];
+ if(u.role==='guest')return [['👁','Sola lettura','Timeline, panoramica e calendario; solo i file condivisi con tutta la crew. Non fa parte di nessun team.']];
+ if(u.role==='lead'){out.push(['👑','Team lead'+(u.team?' · '+TEAMS[u.team].name:''),'Gestisce membri, accessi, task ed eventi del proprio team.']);out.push(['📂','Aree di tutti i team','Può consultare le aree di lavoro di ogni team.']);return out}
+ out.push(['👤','Membro'+(u.team?' · '+TEAMS[u.team].name:''),u.team?'Lavora nelle task e nell\'area del proprio team.':'Non è ancora assegnato a un team.']);
+ const ex=(u.access||[]).filter(k=>TEAMS[k]&&k!==u.team);
+ out.push(['🔑',ex.length?'Accesso aggiuntivo':'Nessun accesso aggiuntivo',ex.length?ex.map(k=>TEAMS[k].name).join(', '):'Vede solo l\'area del proprio team.']);
+ return out}
 const avA=u=>u.id?` avl" role="button" tabindex="0" aria-label="Scheda di ${esc(u.name||'')}" onclick="event.stopPropagation();personOpen('${esc(u.id)}')" onkeydown="if(event.key==='Enter'){event.stopPropagation();personOpen('${esc(u.id)}')}`:'';
 const av=(u,team,cls='')=>{const T=TEAMS[team||u.team]||{c:'#777',bg:'#77777724'};
  const ph=typeof u.photo==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u.photo);
@@ -631,7 +643,7 @@ function render(){
  const keep=rv===view&&!!qb,keepM=rm===modal&&!!qm;
  const sv={b:keep?qb.scrollTop:0,gx:keep&&qg?qg.scrollLeft:0,gy:keep&&qg?qg.scrollTop:0,m:keepM?qm.scrollTop:0};
  rv=view;rm=modal;
- const nav=[['overview','◫','Panoramica'],['timeline','☰','Timeline'],['tasks','✓','Task',inbox()],['calendar','▦','Calendario'],['meetings','◉','Meeting e OdG',pendSug()],['team','👥','Team']];
+ const nav=[['overview','◫','Panoramica'],['timeline','☰','Timeline'],['tasks','✓','Task',inbox()],['calendar','▦','Calendario'],['meetings','◉','Meeting e OdG',pendSug()],['team','👥','Organigramma']];
  const navB=nav.filter(n=>me.role!=='guest'||!['tasks','meetings'].includes(n[0])).map(([k,i,l,b])=>`<button class="${view===k?'on':''}" onclick="go('${k}')"><span class="ic">${i}</span>${l}${b?`<span class="badge">${b}</span>`:''}</button>`).join('');
  const teamNavB=me.role==='guest'?'':Object.entries(TEAMS).filter(([k])=>teamAccess(k)).map(([k,T])=>`<button class="${view==='teamhub'&&curTeam===k?'on':''}" onclick="openTeam('${k}')"><span class="dot" style="background:${T.c};width:10px;height:10px;margin:0 4px"></span>${T.name}</button>`).join('');
  const dbg=`<button class="${view==='debug'?'on':''}" onclick="go('debug')"><span class="ic">🐞</span>Debug${isSA()&&openReps()?`<span class="badge">${openReps()}</span>`:''}</button>`;
@@ -649,8 +661,6 @@ function render(){
  R.innerHTML=`<div class="app"><aside>
  <div class="logo"><div class="x">X</div><div><b>TED<span>x</span>Lerici</b><small>HUB</small></div></div>
  <div class="nav">${navB}${teamNavB?`<div class="navsec">AREE TEAM</div>${teamNavB}`:''}<div class="navsec">${can.access()?'AMMINISTRAZIONE':'SUPPORTO'}</div>${adm}${dbg}</div>
- ${view==='timeline'?`<div class="sec"><span>FILTRA TEAM</span><span>${Object.values(filt).filter(Boolean).length}/4</span></div>
- <div class="tf">${Object.entries(TEAMS).map(([k,T])=>`<label><span class="dot" style="background:${T.c}"></span>${T.name}<span class="n">${S.users.filter(u=>u.team===k).length}</span><input type="checkbox" ${filt[k]?'checked':''} onchange="filt.${k}=this.checked?1:0;render()"></label>`).join('')}</div>`:''}
  <div class="user">${av(me,me.team)}<div class="meta"><b>${esc(me.name)}</b><div class="mr">${roleTag(me.role)}${me.team?`<small>${TEAMS[me.team].name}</small>`:''}</div></div><button title="Impostazioni" onclick="openSettings()">⚙</button><button title="Esci" onclick="logout()">⇥</button></div>
  </aside><main><div class="mnav">${navB}${teamNavB}${adm}${dbg}<button onclick="openSettings()">⚙ Impostazioni</button><button onclick="logout()">⇥ Esci</button></div><div class="mhead">${top}</div><div class="mbody ${view==='timeline'?'fill':''}">${body}</div></main>${mtab}</div>${moreSheet}${modal?modalView():''}`;
  const nb=document.querySelector('.mbody'),ng=document.querySelector('.gantt'),nm=document.querySelector('.mb');
@@ -783,7 +793,7 @@ function setScale(sc){scale=sc;render();const g=document.querySelector('.gantt')
 function ganttCard(list,o){o=o||{};
  const st=tlStart(list),t0=sod(TODAY),past=list.filter(t=>ld(t.e)<st).length;
  const tk=Object.keys(TEAMS),srt={start:(a,b)=>a.s.localeCompare(b.s)||a.e.localeCompare(b.e),end:(a,b)=>a.e.localeCompare(b.e)||a.s.localeCompare(b.s),team:(a,b)=>tk.indexOf(a.team)-tk.indexOf(b.team)||a.s.localeCompare(b.s)}[tlSort]||((a,b)=>0);
- const vis=list.filter(t=>filt[t.team]&&(!o.search||t.t.toLowerCase().includes(q.toLowerCase()))&&(tlPast||ld(t.e)>=st)).sort(srt);
+ const vis=list.filter(t=>(!o.tf||filt[t.team])&&(!o.search||t.t.toLowerCase().includes(q.toLowerCase()))&&(tlPast||ld(t.e)>=st)).sort(srt);
  const {cells,ppd,total}=ganttCells(scale,st),x=d=>(((typeof d==='string'?ld(d):d)-st)/864e5)*ppd,td=x(t0);
  const pos=t=>{const l=Math.min(Math.max(x(t.s),0),total-40);return {l,w:Math.max(Math.min(x(t.e)+ppd,total)-l,40)}};
  const bar=t=>{const {l,w}=pos(t),o2=t.own?U(t.own):null,ce=canEditTask(t),dp=t.dep&&S.tasks.find(y=>y.id===t.dep);
@@ -792,14 +802,17 @@ function ganttCard(list,o){o=o||{};
  const arrows=tlDeps?vis.filter(t=>t.dep&&rowOf.has(t.dep)).map(t=>{const a=S.tasks.find(y=>y.id===t.dep),pa=pos(a),pb=pos(t),y1=rowOf.get(a.id)*60+30,y2=rowOf.get(t.id)*60+30,x1=pa.l+pa.w,x2=pb.l;
   const d=x2>=x1+16?`M${x1} ${y1}H${x1+8}V${y2}H${x2-1}`:`M${x1} ${y1}H${x1+8}V${y1+(y2>y1?30:-30)}H${x2-10}V${y2}H${x2-1}`;
   return `<path d="${d}" fill="none" stroke="#8a8a94" stroke-width="1.5" marker-end="url(#ah)"><title>${esc(a.t)} → ${esc(t.t)}</title></path>`}).join(''):'';
+ const tfBar=o.tf?`<div class="fbar tfbar" role="group" aria-label="Filtra per team"><span class="fl">Team</span><button class="${Object.values(filt).every(Boolean)?'on':''}" onclick="filtAll()">Tutti</button>${Object.entries(TEAMS).map(([k,T])=>`<button class="tfc ${filt[k]?'on':''}" aria-pressed="${filt[k]?'true':'false'}" onclick="filt.${k}=filt.${k}?0:1;render()"><span class="dot" style="background:${T.c}"></span>${T.name} <span class="n">${list.filter(t=>t.team===k).length}</span></button>`).join('')}</div>`:'';
  return `<div class="card ${o.team?'tmtl':''}">
  <div class="tools">${o.search?`<input id="qs" placeholder="🔍 Cerca una task..." value="${esc(q)}" oninput="q=this.value;render();setTimeout(()=>{qs.focus();qs.setSelectionRange(99,99)})">`:`<h3>${o.title||'Timeline'}</h3>`}
  <div class="tlr"><button class="btn ghost sm" title="Mostra altri 3 mesi precedenti" onclick="tlMore(3)">← Mesi precedenti</button>${tlBack?`<button class="btn ghost sm" onclick="tlMore(0)">Reimposta</button>`:''}<button class="btn ghost sm" onclick="scrollToday()">Oggi</button><select class="tls" title="Ordine delle task" onchange="tlSort=this.value;render()"><option value="start" ${tlSort==='start'?'selected':''}>Ordine: data di inizio</option><option value="end" ${tlSort==='end'?'selected':''}>Ordine: scadenza</option><option value="team" ${tlSort==='team'?'selected':''}>Ordine: team</option></select><label class="tlp"><input type="checkbox" ${tlDeps?'checked':''} onchange="tlDeps=this.checked;render()">Collegamenti</label>${past?`<label class="tlp"><input type="checkbox" ${tlPast?'checked':''} onchange="tlPast=this.checked;render()">Mostra anche le concluse (${past})</label>`:''}<div class="seg"><button class="${scale==='w'?'on':''}" onclick="setScale('w')">Settimane</button><button class="${scale==='m'?'on':''}" onclick="setScale('m')">Mesi</button><button class="${scale==='q'?'on':''}" onclick="setScale('q')">Trimestri</button></div></div></div>
+${tfBar}
  <div class="gantt" data-ppd="${ppd}" data-today="${td>=0&&td<=total?Math.round(td):''}"><div class="gl"><div class="gh">ATTIVITÀ<span class="gh2">&nbsp;· OWNER · DURATA</span></div>${vis.map(ganttRow).join('')||'<div class="empty">Nessuna task.</div>'}</div>
  <div class="gr"><div style="width:${total}px"><div class="months">${cells.map(c=>`<div style="flex:0 0 ${c.w}px" title="${c.l}${c.sub?' · dal '+c.sub:''}"><span style="text-align:center;line-height:1.35">${c.w>=26?c.l:''}${c.sub&&c.w>=60?`<br><small style="letter-spacing:0;opacity:.8">${c.sub}</small>`:''}</span></div>`).join('')}</div>
  <div class="lanes"><svg class="deps" width="${total}" height="${vis.length*60}" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#8a8a94"/></marker></defs>${arrows}</svg><div class="gridl">${cells.map(c=>`<i style="flex:0 0 ${c.w}px"></i>`).join('')}</div>${td>=0&&td<=total?`<div class="evl" style="left:${td}px;border-left:2px solid var(--info-c)" title="Oggi"></div>`:''}<div class="evl" style="left:${x(mainDate())}px"></div>${vis.map(t=>`<div class="lane">${bar(t)}</div>`).join('')}</div></div></div></div>
  <div class="foot tlfoot"><span>▨ Barra a righe = richiesta da un altro team</span>${list.some(t=>t.internal)?'<span>┄ Tratteggiata = task interna del team</span>':''}<span style="color:var(--info-c)">│ Oggi</span><span style="color:var(--red)">┆ Data evento</span><span>Trascina i bordi di una barra per cambiare la durata</span><span style="margin-left:auto">● stato: verde in corso · blu da iniziare · grigio terminata</span></div></div>`}
-function timeline(){return header('Pianificazione','Timeline di progetto',newTaskBtn())+stats()+BODY+ganttCard(PT(),{search:true})}
+function filtAll(){Object.keys(filt).forEach(k=>filt[k]=1);render()}
+function timeline(){return header('Pianificazione','Timeline di progetto',newTaskBtn())+stats()+BODY+ganttCard(PT(),{search:true,tf:true})}
 
 /* trascinando il bordo sinistro/destro della barra si cambia inizio/fine (1 giorno = ppd px) */
 let RS=null;
@@ -920,13 +933,23 @@ function exportAgenda(id){const m=S.meetings.find(x=>x.id===id),e=S.events.find(
  navigator.clipboard?.writeText(txt).then(()=>alert('Ordine del giorno copiato negli appunti.'),()=>alert(txt))}
 
 /* ---------- TEAM ---------- */
-function teamView(){return header('Persone','Team')+BODY+`<div class="grid">${Object.entries(TEAMS).map(([k,T])=>`<div class="card pad"><h3 style="display:flex;gap:8px;align-items:center"><span class="dot" style="width:10px;height:10px;background:${T.c}"></span>${T.name}</h3><small style="color:var(--muted)">${S.tasks.filter(t=>t.team===k).length} task</small><div style="margin-top:12px">
- ${S.users.filter(u=>u.team===k).map(u=>`<div class="li">${av(u)}<div style="flex:1"><b>${esc(u.name)}</b><small>${ROLES[u.role].l}${me.role!=='guest'?' · '+esc(u.email):''}</small></div>${can.manageTeam(k)&&u.id!==me.id&&u.role!=='superadmin'?`<button class="x-btn" onclick="removeFromTeam('${u.id}')">Rimuovi</button>`:''}</div>`).join('')}</div>
- ${can.manageTeam(k)?`<button class="btn ghost sm" style="width:100%;margin-top:12px" onclick="modal={type:'addMember',team:'${k}'};render()">+ Aggiungi membro</button>`:''}</div>`).join('')}</div>`}
+const canRemove=u=>u.id!==me.id&&u.role!=='superadmin'&&!!u.team&&(isSA()||(isLead(u.team)&&u.role==='member'));
+function orgPerson(u,k){return `<div class="li">${av(u)}<div style="flex:1;min-width:0"><b>${esc(u.name)}</b><small style="overflow-wrap:anywhere">${me.role!=='guest'?esc(u.email):ROLES[u.role].l}</small></div>${k&&canRemove(u)?`<button class="x-btn" onclick="removeFromTeam('${u.id}')">Rimuovi</button>`:''}</div>`}
+function teamView(){const by=r=>S.users.filter(u=>u.role===r),sa=by('superadmin'),gu=by('guest');
+ const lvl=(n,l,d)=>`<div class="orgl"><span>${n}</span><b>${l}</b><small>${d}</small></div>`;
+ return header('Persone','Organigramma')+BODY+`<div class="org">
+ <div class="card pad orgtop">${lvl(1,'Superadmin','Potere su tutto')}${sa.map(u=>orgPerson(u)).join('')||'<div class="empty">Nessun superadmin.</div>'}</div>
+ <div class="orgline" aria-hidden="true"></div>
+ <div class="grid">${Object.entries(TEAMS).map(([k,T])=>{const mem=S.users.filter(u=>u.team===k),ld_=mem.filter(u=>u.role==='lead'),ms=mem.filter(u=>u.role!=='lead'&&u.role!=='superadmin');
+  return `<div class="card pad"><h3 style="display:flex;gap:8px;align-items:center"><span class="dot" style="width:10px;height:10px;background:${T.c}"></span>${T.name}</h3><small style="color:var(--muted)">${S.tasks.filter(t=>t.team===k).length} task · ${mem.length} ${mem.length===1?'persona':'persone'}</small>
+  <div style="margin-top:12px">${lvl(2,'Team lead','')}${ld_.map(u=>orgPerson(u,k)).join('')||'<div class="empty" style="padding:8px 0">Nessun team lead.</div>'}
+  ${lvl(3,'Membri','')}${ms.map(u=>orgPerson(u,k)).join('')||'<div class="empty" style="padding:8px 0">Nessun membro.</div>'}</div>
+  ${can.manageTeam(k)?`<button class="btn ghost sm" style="width:100%;margin-top:12px" onclick="modal={type:'addMember',team:'${k}'};render()">+ Aggiungi membro</button>`:''}</div>`}).join('')}</div>
+ ${me.role!=='guest'?`<div class="card pad" style="margin-top:16px">${lvl(4,'Ospiti','Sola lettura, fuori dai team')}${gu.map(u=>orgPerson(u)).join('')||'<div class="empty">Nessun ospite.</div>'}</div>`:''}</div>`}
 
 /* ---------- ADMIN ---------- */
 let admTab='utenti',admTeam='',admQ='',admRole='';
-const ROLE_D={superadmin:'Vede e gestisce tutto, assegna i ruoli.',lead:'Gestisce membri, accessi e task del proprio team.',member:'Lavora nel proprio team; non vede questa sezione.',guest:'Sola lettura (timeline, panoramica, calendario).'};
+const ROLE_D={superadmin:'Livello 1 · Ha potere su tutto: vede e gestisce ogni team, utente e ruolo.',lead:'Livello 2 · Guida il proprio team: gestisce membri, accessi, task ed eventi; vede le aree di tutti i team.',member:'Livello 3 · Lavora nel proprio team (e nelle aree a cui ha accesso); non gestisce persone.',guest:'Livello 4 · Sola lettura (timeline, panoramica, calendario), senza team.'};
 function matrixCard(){return `<div class="card pad" style="margin-top:20px;overflow:auto"><h3 style="margin-bottom:10px">Matrice permessi</h3><table><tr><th>AZIONE</th><th>OSPITE</th><th>MEMBRO</th><th>TEAM LEAD</th><th>SUPERADMIN</th></tr>
  ${[['Timeline, panoramica, calendario','✓','✓','✓','✓'],['Creare task (proprio team o altri team)','—','✓','✓','✓'],['Assegnare task a persone','—','Solo prendere in carico','Proprio team','Tutte'],['Modificare task','—','Assegnate a sé','Proprio team','Tutte'],['Commentare','—','✓','✓','✓'],['Modificare i propri commenti','—','✓','✓','✓'],['Eliminare commenti','—','Propri','Propri','Tutti'],['Creare eventi calendario','—','—','✓','✓'],['Note personali (le vede solo l\'autore finché non le applica a un evento)','—','✓','✓','✓'],['Creare meeting e punti fissi','—','—','✓','✓'],['Gestire membri team','—','—','Proprio team','Tutti'],['Aree di lavoro e fogli del team','—','Proprio team + accessi concessi','Tutte le aree','Tutte le aree'],['Concedere accesso a un\'area team','—','—','Proprio team','Tutte le aree'],['Tesoreria (password)','—','Area Partner + password','Con password','Con password'],['Gestire utenti e ruoli','—','—','—','✓']].map(r=>`<tr>${r.map((c,i)=>i?`<td>${c}</td>`:`<td><b>${c}</b></td>`).join('')}</tr>`).join('')}</table></div>`}
 function admSearch(v){admQ=v;render();const i=document.getElementById('admq');if(i){i.focus();i.setSelectionRange(v.length,v.length)}}
@@ -936,12 +959,12 @@ function setRole(id,v){const u=S.users.find(x=>x.id===id);if(!u||!isSA()||u.id==
  setUser(id,'role',v)}
 function usersTab(){const q=admQ.trim().toLowerCase(),cnt=k=>S.users.filter(u=>u.role===k).length;
  const us=S.users.filter(u=>(!admRole||u.role===admRole)&&(!q||(u.name+' '+u.email).toLowerCase().includes(q)));
- return `<div class="fbar">${[['','Tutti',S.users.length],...Object.entries(ROLES).map(([k,r])=>[k,r.l,cnt(k)])].map(([k,l,n])=>`<button class="${admRole===k?'on':''}" onclick="admRole='${k}';render()">${l} <span style="opacity:.7">${n}</span></button>`).join('')}<input id="admq" type="search" placeholder="Cerca nome o email…" value="${esc(admQ)}" oninput="admSearch(this.value)"></div>
+ return `<div class="fbar">${[['','Tutti',S.users.length],...ORG.map(k=>[k,ROLES[k].l,cnt(k)])].map(([k,l,n])=>`<button class="${admRole===k?'on':''}" onclick="admRole='${k}';render()">${l} <span style="opacity:.7">${n}</span></button>`).join('')}<input id="admq" type="search" placeholder="Cerca nome o email…" value="${esc(admQ)}" oninput="admSearch(this.value)"></div>
  <div class="card" style="overflow:auto"><table class="utab"><tr><th>UTENTE</th><th>EMAIL</th><th>RUOLO</th><th>TEAM</th><th></th></tr>${us.map(u=>`<tr><td><div style="display:flex;gap:10px;align-items:center">${av(u)}<div><b>${esc(u.name)}</b>${u.id===me.id?'<small style="display:block;color:var(--muted)">Tu</small>':''}</div></div></td><td data-l="Email" style="overflow-wrap:anywhere">${esc(u.email)}</td>
  <td data-l="Ruolo"><select onchange="setRole('${u.id}',this.value)" ${u.id===me.id?'disabled title="Non puoi cambiare il tuo ruolo"':''}>${Object.entries(ROLES).map(([k,r])=>`<option value="${k}" ${u.role===k?'selected':''}>${r.l}</option>`).join('')}</select></td>
  <td data-l="Team"><select onchange="setUser('${u.id}','team',this.value||null)" ${['guest','superadmin'].includes(u.role)?'disabled':''}><option value="">—</option>${Object.entries(TEAMS).map(([k,T])=>`<option value="${k}" ${u.team===k?'selected':''}>${T.name}</option>`).join('')}</select>${['member','lead'].includes(u.role)&&!u.team?'<small style="display:block;color:var(--warn-c);margin-top:3px">⚠ Senza team</small>':''}</td>
  <td>${u.id!==me.id?`<button class="x-btn" onclick="delUser('${u.id}')">Elimina</button>`:''}</td></tr>`).join('')||'<tr><td colspan="5" class="empty" style="padding:22px">Nessun utente trovato.</td></tr>'}</table></div>
- <div class="card pad" style="margin-top:16px"><h3 style="margin-bottom:8px">Cosa può fare ciascun ruolo</h3>${Object.entries(ROLES).map(([k,r])=>`<div class="li"><div style="flex:1"><b>${r.l}</b><small>${ROLE_D[k]||''}</small></div></div>`).join('')}</div>`}
+ <div class="card pad" style="margin-top:16px"><h3 style="margin-bottom:8px">Cosa può fare ciascun ruolo</h3>${ORG.map(k=>[k,ROLES[k]]).map(([k,r])=>`<div class="li"><div style="flex:1"><b>${r.l}</b><small>${ROLE_D[k]||''}</small></div></div>`).join('')}</div>`}
 function teamAdminCard(k){const T=TEAMS[k],mem=S.users.filter(u=>u.team===k).sort((a,b)=>(b.role==='lead')-(a.role==='lead')||a.name.localeCompare(b.name)),leads=mem.filter(u=>u.role==='lead'),elig=S.users.filter(u=>u.role==='member'&&u.team!==k);
  return `<div class="card pad" style="margin-bottom:16px"><h3 style="display:flex;gap:8px;align-items:center"><span class="dot" style="width:10px;height:10px;background:${T.c}"></span>${T.name}</h3>
  <small style="color:var(--muted)">${mem.length} ${mem.length===1?'membro':'membri'} · ${S.tasks.filter(t=>t.team===k).length} task · Lead: ${leads.map(u=>esc(u.name)).join(', ')||'nessuno'}</small>
@@ -1489,14 +1512,13 @@ function modalView0(){
   <div class="actions"><button class="x-btn" style="margin-right:auto" onclick="tplReset()">Ripristina predefinito</button><button class="btn ghost" onclick="closeM()">Annulla</button><button class="btn" onclick="tplSave()">Salva template</button></div>`)}
  if(modal.type==='person'){const u=S.users.find(x=>x.id===modal.id);if(!u){modal=null;return ''}
   const guest=me.role==='guest',todayS=iso(TODAY),mail=!guest&&u.email,ph=!guest&&HAS_PROF&&u.phone;
-  const tk=VT().filter(t=>(t.own===u.id||(t.asg||[]).includes(u.id))&&taskState(t).k!=='end').sort((a,b)=>a.e.localeCompare(b.e));
-  const evs=S.events.filter(e=>e.d>=todayS&&((e.people||[]).includes(u.id)||(u.team&&!evAll(e)&&evTeams(e).includes(u.team)))).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h)).slice(0,3);
+  const rep_=u.role==='member'&&u.team?S.users.filter(x=>x.role==='lead'&&x.team===u.team).map(x=>esc(x.name)).join(', ')||'Superadmin':u.role==='lead'?'Superadmin':'';
   const dg=ph?String(u.phone).replace(/[^\d+]/g,''):'',wa=dg?(dg.startsWith('+')?dg.slice(1):dg.startsWith('00')?dg.slice(2):/^3\d{8,9}$/.test(dg)?'39'+dg:dg):'';
   return mbg(`<h2>Scheda persona</h2>
   <div style="display:flex;align-items:center;gap:16px;margin-bottom:14px">${av(u,u.team,'big')}<div style="min-width:0"><div style="font-size:20px;font-weight:700">${esc(u.name)}</div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${roleTag(u.role)}${u.team?teamChip(u.team):''}</div></div></div>
   <div class="f"><label>Contatti</label>${mail||ph?`<div style="display:flex;flex-direction:column;gap:6px;font-size:14px">${mail?`<div>✉️ <a href="mailto:${esc(u.email)}">${esc(u.email)}</a></div>`:''}${ph?`<div>📞 <a href="tel:${esc(u.phone)}">${esc(u.phone)}</a>${wa?` · <a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div>`:''}</div>`:`<div style="color:var(--muted);font-size:13px">${guest?'I contatti non sono visibili agli ospiti.':'Nessun contatto inserito.'}</div>`}</div>
-  <div class="f"><label>Task aperte (${tk.length})</label>${tk.slice(0,6).map(t=>`<div class="li" style="cursor:pointer" onclick="openTask(${t.id})"><span class="dot" style="background:${TEAMS[t.team].c}"></span><div style="flex:1;min-width:0"><b style="font-size:13px">${esc(t.t)}</b><small>${TEAMS[t.team].name} · scade ${fmt(t.e)}</small></div>${stChip(t)}</div>`).join('')||'<div style="color:var(--muted);font-size:13px">Nessuna task aperta.</div>'}${tk.length>6?`<div style="color:var(--muted);font-size:12px;margin-top:4px">e altre ${tk.length-6}…</div>`:''}</div>
-  ${evs.length?`<div class="f"><label>Prossimi eventi</label>${evs.map(e=>`<div class="li"><div style="flex:1"><b style="font-size:13px">${esc(e.t)}</b><small>${fmt(e.d)} · ${esc(evRange(e))}${e.where?' · '+esc(e.where):''}</small></div></div>`).join('')}</div>`:''}
+  <div class="f"><label>Ruolo e responsabilità</label><div class="li" style="border:0;padding:0"><div style="flex:1"><b>${ROLES[u.role].l}</b><small style="white-space:normal">${ROLE_D[u.role]||''}</small></div></div>${rep_?`<div style="font-size:13px;margin-top:8px;color:var(--ink2)">Risponde a: <b>${rep_}</b></div>`:''}</div>
+  <div class="f"><label>Tipi di accesso</label>${personAccess(u).map(([ic,l,d])=>`<div class="li" style="padding:7px 0"><span style="width:22px;text-align:center">${ic}</span><div style="flex:1;min-width:0"><b style="font-size:13px">${l}</b>${d?`<small style="white-space:normal">${d}</small>`:''}</div></div>`).join('')}</div>
   <div class="actions">${mail?`<a class="btn ghost" href="mailto:${esc(u.email)}">Scrivi una email</a>`:''}<button class="btn" onclick="closeM()">Chiudi</button></div>`)}
  if(modal.type==='meet'){const T=TEAMS[modal.k];
   return mbg(`<h2>Link Meet · ${esc(T.name)}</h2><p class="hint" style="margin:0 0 12px">È il link della stanza fissa del team: viene proposto da solo quando crei un evento o una riunione online.</p><div class="f"><label>Link della call</label><input id="mtl" type="url" placeholder="https://meet.google.com/abc-defg-hij" value="${esc(teamMeet(modal.k))}" onkeydown="if(event.key==='Enter'){event.preventDefault();meetSave()}"></div><div class="actions"><button class="btn ghost" onclick="closeM()">Annulla</button><button class="btn" onclick="meetSave()">Salva</button></div>`)}
@@ -1688,7 +1710,7 @@ function saveMeeting(){const t=mt.value.trim();if(!t)return alert('Inserisci un 
  const notify=mnot.checked,ev={id:nid(S.events),t,d:md.value,h:mh.value,where:mw.value,mode,link,team:teams.length===1?teams[0]:null,teams:teams.length===ALLT.length?[...ALLT]:teams,people:[],emails:[],by:me.id,desc:'Meeting'};S.events.push(ev);
  const m={id:nid(S.meetings),t,ev:ev.id,teams,fixed:[],order:[]};S.meetings.push(m);selMeeting=m.id;save();closeM();if(notify)notifyEvent(ev,teams)}
 function addMember(){if(mu.value){const u=S.users.find(x=>x.id===mu.value);u.team=modal.team;if(u.role==='guest'&&isSA())u.role='member'}else if(mn.value.trim()&&me2.value.trim()){if(CLOUD)return invite(mn.value.trim(),me2.value.trim(),'member',modal.team);S.users.push({id:'u'+Date.now(),name:mn.value.trim(),ini:ini(mn.value),email:me2.value.trim(),role:'member',team:modal.team})}else return alert('Scegli un utente o inserisci nome ed email');save();closeM()}
-function removeFromTeam(id){const u=S.users.find(x=>x.id===id);if(confirm('Rimuovere '+u.name+' dal team?')){u.team=null;save();render()}}
+function removeFromTeam(id){const u=S.users.find(x=>x.id===id);if(!u||!canRemove(u))return;if(confirm('Rimuovere '+u.name+' dal team?')){u.team=null;save();render()}}
 function setUser(id,k,v){const u=S.users.find(x=>x.id===id);u[k]=v;if(k==='role'&&['guest','superadmin'].includes(v))u.team=null;save();render()}
 function delUser(id){if(!confirm('Eliminare l\'utente?'))return;S.users=S.users.filter(u=>u.id!==id);save();render()}
 function newUser(){const n=nn2.value.trim(),e=ne.value.trim();if(!n||!e)return alert('Nome ed email obbligatori');
