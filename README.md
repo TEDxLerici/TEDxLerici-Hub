@@ -114,3 +114,7 @@ Esegui `db/migrations/015_eventi_ricorrenti_e_todo_team.sql` nel SQL Editor di S
 - **Scheda persona**: contatti, ruolo/responsabilità, "Risponde a" e tipi di accesso (area del team, accessi aggiuntivi, sola lettura per gli ospiti). Non mostra più task ed eventi.
 - **Filtri**: il filtro per team della Timeline è ora nella schermata principale (chip sopra il diagramma). La colonna laterale resta solo per la navigazione delle aree/cartelle dei team.
 - Nessuna migrazione SQL richiesta.
+
+## Visualizza come (solo superadmin)
+
+Nel menu laterale (su mobile: "Altro") il superadmin trova "Visualizza come": Superadmin, Team lead, Membro, Ospite (per lead e membro si sceglie anche il team). L'app mostra menu, viste e permessi di quel ruolo; un banner giallo ricorda l'anteprima e "Torna superadmin" ricarica l'app. Attenzione: le modifiche fatte in anteprima vengono comunque salvate a nome del superadmin. Nessuna migrazione SQL.
